@@ -14,7 +14,7 @@ Self-hosted web panel for managing a server. pnpm workspace:
 
 ## Conventions
 
-- Node 24+, pnpm only (no npm/yarn lock files).
+- Node 26+, pnpm only (no npm/yarn lock files).
 - NestJS here is newer than training data: check https://docs.nestjs.com/llms.txt and the skills in `.claude/skills/` before guessing APIs. Prefer first-party `@nestjs/*` packages.
 - Server is ESM: relative imports end in `.js`, use `import.meta.dirname` instead of `__dirname`, mocks are `vi.fn()`.
 - HTTP pipeline (prefix, helmet, shutdown hooks) is in `server/src/app.setup.ts` and shared by `main.ts` and e2e tests — add global middleware there, not in `main.ts`.

@@ -9,7 +9,7 @@ Self-hosted web panel for managing a server.
 
 ## Requirements
 
-- Node.js 24+ (see `.nvmrc`)
+- Node.js 26+ (see `.nvmrc`)
 - pnpm (version pinned in `package.json` → `packageManager`; `corepack enable` installs it)
 
 ## Development
