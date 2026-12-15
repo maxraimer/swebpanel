@@ -6,26 +6,23 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 
 describe('App (e2e)', () => {
-  let app: INestApplication<App>;
+	let app: INestApplication<App>;
 
-  beforeEach(async () => {
-    const moduleFixture = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+	beforeEach(async () => {
+		const moduleFixture = await Test.createTestingModule({
+			imports: [AppModule],
+		}).compile();
 
-    app = moduleFixture.createNestApplication();
-    setupApp(app);
-    await app.init();
-  });
+		app = moduleFixture.createNestApplication();
+		setupApp(app);
+		await app.init();
+	});
 
-  afterEach(async () => {
-    await app.close();
-  });
+	afterEach(async () => {
+		await app.close();
+	});
 
-  it('GET /api/health', () => {
-    return request(app.getHttpServer())
-      .get('/api/health')
-      .expect(200)
-      .expect({ status: 'ok' });
-  });
+	it('GET /api/health', () => {
+		return request(app.getHttpServer()).get('/api/health').expect(200).expect({ status: 'ok' });
+	});
 });

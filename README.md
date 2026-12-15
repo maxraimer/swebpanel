@@ -24,10 +24,10 @@ Web UI: http://localhost:5173 (requests to `/api` are proxied to the server on `
 
 ## Scripts
 
-| Command       | What it does                  |
-| ------------- | ----------------------------- |
-| `pnpm dev`    | server + web in watch mode    |
-| `pnpm build`  | build all packages            |
-| `pnpm lint`   | oxlint (server), ESLint (web) |
-| `pnpm test`   | unit tests                    |
-| `pnpm format` | Prettier for the whole repo   |
+| Command         | What it does               |
+| --------------- | -------------------------- |
+| `pnpm dev`      | server + web in watch mode |
+| `pnpm build`    | build all packages         |
+| `pnpm lint`     | ESLint (code + formatting) |
+| `pnpm lint:fix` | ESLint with auto-fix       |
+| `pnpm test`     | unit tests                 |

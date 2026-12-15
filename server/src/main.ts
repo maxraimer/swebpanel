@@ -5,10 +5,10 @@ import { setupApp } from './app.setup.js';
 import type { Env } from './config/env.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  setupApp(app);
+	const app = await NestFactory.create(AppModule);
+	setupApp(app);
 
-  const config = app.get<ConfigService<Env, true>>(ConfigService);
-  await app.listen(config.get('PORT'), config.get('HOST'));
+	const config = app.get<ConfigService<Env, true>>(ConfigService);
+	await app.listen(config.get('PORT'), config.get('HOST'));
 }
 await bootstrap();
