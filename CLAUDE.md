@@ -3,7 +3,7 @@
 Self-hosted web panel for managing a server. pnpm workspace:
 
 - `server/` — NestJS 12 API (ESM, Vitest). All routes live under `/api`.
-- `web/` — React 19 + Vite 8 SPA. Dev server proxies `/api` to `127.0.0.1:3000`.
+- `web/` — React 19 + Vite 8 SPA, styled with Tailwind CSS 4 + daisyUI 5 (CSS-first config in `web/src/index.css`, no `tailwind.config.js`). Single theme: daisyUI `dark`. Use daisyUI components and semantic colors (`bg-base-100`, `text-base-content`, `btn-primary`), not raw palette colors or `dark:` variants. Dev server proxies `/api` to `127.0.0.1:3000`.
 
 ## Commands (from repo root)
 
