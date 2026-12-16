@@ -1,5 +1,6 @@
 import type { IconType } from 'react-icons';
 import { TbBrandDocker, TbBrandHtml5, TbBrandMinecraft, TbBrandNodejs, TbBrandPhp, TbCopy, TbDeviceGamepad2, TbDots, TbExternalLink, TbFolder, TbGitBranch, TbLogs, TbPlayerPlay, TbPlayerStop, TbPlus, TbRocket, TbRotateClockwise, TbSearch, TbTerminal2, TbUsers } from 'react-icons/tb';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 // A project is anything hosted on the server: a site, an app, a game server or a container.
@@ -262,10 +263,10 @@ export default function ProjectsPage() {
 						<input type="search" placeholder="Пошук проекту" />
 					</label>
 
-					<button className="btn btn-primary btn-sm">
+					<Link to="/projects/new" className="btn btn-primary btn-sm">
 						<TbPlus className="size-4" />
 						Новий проект
-					</button>
+					</Link>
 				</div>
 
 				<div className="flex-1 min-h-0 overflow-auto p-4">

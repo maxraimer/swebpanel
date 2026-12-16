@@ -1,4 +1,5 @@
 import { TbChecks, TbDeviceFloppy, TbFileCode, TbPlus, TbRefresh } from 'react-icons/tb';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 const sites = [
@@ -74,9 +75,9 @@ export default function WebServersPage() {
 				<nav className="flex flex-col w-64 shrink-0 border-r border-base-content/10" aria-label="Конфігурації сайтів">
 					<div className="flex items-center justify-between px-4 h-10 border-b border-base-content/10">
 						<span className="text-sm font-semibold">Сайти</span>
-						<button className="btn btn-ghost btn-xs btn-square" aria-label="Новий сайт" title="Новий сайт">
+						<Link to="/web-servers/new" className="btn btn-ghost btn-xs btn-square" aria-label="Новий сайт" title="Новий сайт">
 							<TbPlus className="size-4" />
-						</button>
+						</Link>
 					</div>
 					<ul className="menu w-full flex-1 min-h-0 overflow-auto flex-nowrap p-2 gap-1">
 						{sites.map((site) => (

@@ -1,4 +1,5 @@
 import { TbAlertTriangle, TbCopy, TbKey, TbPlus, TbTrash } from 'react-icons/tb';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 interface SshKey {
@@ -70,10 +71,10 @@ export default function SshKeysPage() {
 
 					<span className="text-xs text-base-content/50 ml-2 font-mono">~/.ssh/authorized_keys</span>
 
-					<button className="btn btn-primary btn-sm ml-auto">
+					<Link to="/ssh-keys/new" className="btn btn-primary btn-sm ml-auto">
 						<TbPlus className="size-4" />
 						Додати ключ
-					</button>
+					</Link>
 				</div>
 
 				<div className="flex flex-1 min-h-0">

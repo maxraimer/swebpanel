@@ -1,11 +1,20 @@
 import { TbShieldLock } from 'react-icons/tb';
+import { useNotify } from './notifications/context';
 
 // Asked before privileged actions (step-up authentication): the user enters the current
 // TOTP code from their authenticator app. After that the panel does not ask again for the
 // configured period. Design-only for now: nothing is verified yet.
 export default function ElevationDialog({ action, onClose }: { action: string | null; onClose: () => void }) {
+	const notify = useNotify();
+
 	if (action === null) {
 		return null;
+	}
+
+	// Mock: there is no backend yet, so confirming just reports success.
+	function confirm() {
+		notify({ type: 'success', title: 'Виконано', message: action ?? undefined });
+		onClose();
 	}
 
 	return (
@@ -29,7 +38,7 @@ export default function ElevationDialog({ action, onClose }: { action: string | 
 
 				<div className="modal-action">
 					<button className="btn btn-ghost btn-sm" onClick={onClose}>Скасувати</button>
-					<button className="btn btn-warning btn-sm" onClick={onClose}>Підтвердити</button>
+					<button className="btn btn-warning btn-sm" onClick={confirm}>Підтвердити</button>
 				</div>
 			</div>
 			<button className="modal-backdrop" aria-label="Закрити" onClick={onClose} />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TbLockOpen, TbPencil, TbPlus, TbSearch, TbShieldCheck, TbTrash } from 'react-icons/tb';
-import { PortRanges, PortsSummary, PortsTable } from './firewall/PortsView';
+import { PortRanges, PortsSummary, PortsTable } from './PortsView';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 type RuleAction = 'allow' | 'deny' | 'limit';
@@ -173,10 +174,10 @@ export default function FirewallPage() {
 					</label>
 
 					{isRules && (
-						<button className="btn btn-primary btn-sm">
+						<Link to="/firewall/new" className="btn btn-primary btn-sm">
 							<TbPlus className="size-4" />
 							Додати правило
-						</button>
+						</Link>
 					)}
 				</div>
 

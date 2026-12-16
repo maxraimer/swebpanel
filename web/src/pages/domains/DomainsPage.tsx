@@ -1,4 +1,5 @@
 import { TbAlertTriangle, TbCertificate, TbCheck, TbDots, TbLockOff, TbPlus, TbRefresh, TbSearch, TbX } from 'react-icons/tb';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 type SslState = 'valid' | 'expiring' | 'none';
@@ -96,10 +97,10 @@ export default function DomainsPage() {
 						<span className="font-mono text-base-content/70">203.0.113.24</span>
 					</span>
 
-					<button className="btn btn-primary btn-sm ml-auto">
+					<Link to="/domains/new" className="btn btn-primary btn-sm ml-auto">
 						<TbPlus className="size-4" />
 						Додати домен
-					</button>
+					</Link>
 				</div>
 
 				<div role="alert" className="alert alert-warning alert-soft rounded-none py-2 text-sm">

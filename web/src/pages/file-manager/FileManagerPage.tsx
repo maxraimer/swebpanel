@@ -1,5 +1,6 @@
 import type { IconType } from 'react-icons';
-import { TbArrowLeft, TbArrowRight, TbArrowUp, TbDots, TbDownload, TbFile, TbFileCode, TbFileText, TbFileZip, TbFolderFilled, TbFolderPlus, TbHome, TbLayoutGrid, TbList, TbLogs, TbPhoto, TbRefresh, TbSearch, TbSettings, TbTrash, TbUpload, TbWorldWww } from 'react-icons/tb';
+import { TbArrowLeft, TbArrowRight, TbArrowUp, TbDownload, TbFile, TbFileCode, TbFileText, TbFileZip, TbFolderFilled, TbFolderPlus, TbHome, TbLayoutGrid, TbList, TbLogs, TbPhoto, TbRefresh, TbSearch, TbSettings, TbTrash, TbUpload, TbWorldWww } from 'react-icons/tb';
+import EntryActionsMenu from './EntryActionsMenu';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 interface Entry {
@@ -59,6 +60,13 @@ function getIcon(entry: Entry): IconType {
 	return extensionIcons[extension] ?? TbFile;
 }
 
+const editableExtensions = new Set(['js', 'ts', 'json', 'md', 'txt', 'env', 'conf', 'php', 'yml', 'yaml']);
+
+// Text files can be viewed and edited in the editor (/file-manager/edit); binary files cannot.
+function isEditable(entry: Entry): boolean {
+	return entry.type === 'file' && editableExtensions.has(entry.name.split('.').pop()?.toLowerCase() ?? '');
+}
+
 function formatSize(bytes: number): string {
 	const units = ['Б', 'КБ', 'МБ', 'ГБ'];
 	let value = bytes;
@@ -101,9 +109,7 @@ function EntryRow({ entry }: { entry: Entry }) {
 			<td className="font-mono text-xs text-base-content/70">{entry.permissions}</td>
 			<td className="text-base-content/70">{entry.owner}</td>
 			<td className="w-10">
-				<button className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Дії для ${entry.name}`}>
-					<TbDots className="size-4" />
-				</button>
+				<EntryActionsMenu name={entry.name} path={`/${path.join('/')}/${entry.name}`} isFolder={entry.type === 'folder'} isEditable={isEditable(entry)} />
 			</td>
 		</tr>
 	);

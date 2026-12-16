@@ -60,41 +60,39 @@ export default function TerminalPage() {
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0">
 			<div className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
-				<div className="flex items-center gap-2 px-2 pt-2 bg-base-200/60">
-					<div role="tablist" className="flex items-center gap-1 min-w-0 overflow-x-auto">
+				<div className="flex items-stretch h-9 bg-base-200/60">
+					<div role="tablist" className="flex items-stretch min-w-0 overflow-x-auto">
 						{sessions.map((session) => (
-							<div key={session.id} role="tab" aria-selected={session.isActive} className={`group flex shrink-0 items-center gap-2 w-48 h-10 pl-3 pr-1 rounded-t-field text-sm cursor-pointer ${session.isActive ? 'bg-base-300 text-base-content' : 'text-base-content/60 hover:bg-base-300/50'}`}>
-								<div className="flex flex-1 min-w-0 items-center gap-2">
-									<TbTerminal2 className="size-4 shrink-0" />
-									<span className="font-mono truncate">{session.title}</span>
-								</div>
-								<button className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 shrink-0 focus-visible:opacity-100" aria-label={`Закрити сесію ${session.title}`}>
+							<div key={session.id} role="tab" aria-selected={session.isActive} className={`group flex shrink-0 items-center gap-2 max-w-56 pl-3 pr-1.5 text-sm border-r border-base-content/10 cursor-pointer ${session.isActive ? 'bg-base-300 text-base-content border-t-2 border-t-primary' : 'text-base-content/60 hover:bg-base-300/50'}`}>
+								<TbTerminal2 className="size-4 shrink-0" />
+								<span className="font-mono truncate">{session.title}</span>
+								<button className={`btn btn-ghost btn-xs btn-square shrink-0 focus-visible:opacity-100 ${session.isActive ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label={`Закрити сесію ${session.title}`}>
 									<TbX className="size-3" />
 								</button>
 							</div>
 						))}
-						<button className="btn btn-ghost btn-xs btn-square shrink-0 ml-1" aria-label="Нова сесія" title="Нова сесія">
+						<button className="btn btn-ghost btn-xs btn-square self-center shrink-0 mx-1" aria-label="Нова сесія" title="Нова сесія">
 							<TbPlus className="size-4" />
 						</button>
 					</div>
 
-					<div className="flex shrink-0 items-center gap-1 ml-auto mb-2">
+					<div className="flex shrink-0 items-center gap-1 ml-auto px-2">
 						<div className="join">
-							<button className="btn btn-neutral btn-sm btn-square join-item" aria-label="Зменшити шрифт" title="Зменшити шрифт">
+							<button className="btn btn-neutral btn-xs btn-square join-item" aria-label="Зменшити шрифт" title="Зменшити шрифт">
 								<TbTextDecrease className="size-4" />
 							</button>
-							<button className="btn btn-neutral btn-sm btn-square join-item" aria-label="Збільшити шрифт" title="Збільшити шрифт">
+							<button className="btn btn-neutral btn-xs btn-square join-item" aria-label="Збільшити шрифт" title="Збільшити шрифт">
 								<TbTextIncrease className="size-4" />
 							</button>
 						</div>
 
-						<button className="btn btn-neutral btn-sm btn-square" aria-label="Копіювати виділене" title="Копіювати виділене">
+						<button className="btn btn-neutral btn-xs btn-square" aria-label="Копіювати виділене" title="Копіювати виділене">
 							<TbCopy className="size-4" />
 						</button>
-						<button className="btn btn-neutral btn-sm btn-square" aria-label="Очистити екран" title="Очистити екран">
+						<button className="btn btn-neutral btn-xs btn-square" aria-label="Очистити екран" title="Очистити екран">
 							<TbEraser className="size-4" />
 						</button>
-						<button className="btn btn-neutral btn-sm btn-square" aria-label="На весь екран" title="На весь екран">
+						<button className="btn btn-neutral btn-xs btn-square" aria-label="На весь екран" title="На весь екран">
 							<TbMaximize className="size-4" />
 						</button>
 					</div>

@@ -77,3 +77,10 @@ input, .input, select, textarea {
 	/* Remove default browser focus ring. */
 	outline: none;
 }
+/* Pop-up notifications come out of the pile at the top (components/notifications). */
+@keyframes notification-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.75rem) scale(0.95);
+	}
+}

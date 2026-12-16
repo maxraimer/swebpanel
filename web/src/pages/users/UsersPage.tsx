@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import { TbBrandMinecraft, TbCrown, TbDeviceGamepad2, TbDots, TbInfoCircle, TbKey, TbLock, TbSearch, TbServerCog, TbUser, TbUserPlus } from 'react-icons/tb';
-import ElevationDialog from '../components/ElevationDialog';
+import ElevationDialog from '../../components/ElevationDialog';
+import { Link } from 'react-router';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 // These are Linux accounts on the server (/etc/passwd). Panel sign-in also uses them,
@@ -185,10 +186,10 @@ export default function UsersPage() {
 						<input type="search" placeholder="Логін, група або сервіс" />
 					</label>
 
-					<button className="btn btn-primary btn-sm">
+					<Link to="/users/new" className="btn btn-primary btn-sm">
 						<TbUserPlus className="size-4" />
 						Створити користувача
-					</button>
+					</Link>
 				</div>
 
 				<div className="flex items-center gap-2 px-4 py-2 border-b border-base-content/10 text-xs text-base-content/60">

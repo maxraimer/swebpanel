@@ -3,19 +3,27 @@ import MainLayout from './layouts/MainLayout';
 import NotFoundPage from './pages/NotFoundPage';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
-import ProjectsPage from './pages/ProjectsPage';
-import DomainsPage from './pages/DomainsPage';
-import DatabasesPage from './pages/DatabasesPage';
-import WebServersPage from './pages/WebServersPage';
+import ProjectsPage from './pages/projects/ProjectsPage';
+import NewProjectPage from './pages/projects/NewProjectPage';
+import DomainsPage from './pages/domains/DomainsPage';
+import NewDomainPage from './pages/domains/NewDomainPage';
+import DatabasesPage from './pages/dbs/DatabasesPage';
+import NewDatabasePage from './pages/dbs/NewDatabasePage';
+import WebServersPage from './pages/web-servers/WebServersPage';
+import NewSitePage from './pages/web-servers/NewSitePage';
 import ServicesPage from './pages/ServicesPage';
 import TerminalPage from './pages/TerminalPage';
-import FileManagerPage from './pages/FileManagerPage';
+import FileManagerPage from './pages/file-manager/FileManagerPage';
+import FileEditorPage from './pages/file-manager/FileEditorPage';
 import LogsPage from './pages/LogsPage';
-import FirewallPage from './pages/FirewallPage';
-import SshKeysPage from './pages/SshKeysPage';
+import FirewallPage from './pages/firewall/FirewallPage';
+import NewFirewallRulePage from './pages/firewall/NewFirewallRulePage';
+import SshKeysPage from './pages/ssh-keys/SshKeysPage';
+import NewSshKeyPage from './pages/ssh-keys/NewSshKeyPage';
 import BackupsPage from './pages/BackupsPage';
 import SettingsPage from './pages/SettingsPage';
-import UsersPage from './pages/UsersPage';
+import UsersPage from './pages/users/UsersPage';
+import NewUserPage from './pages/users/NewUserPage';
 
 export function App() {
 	return (
@@ -23,18 +31,26 @@ export function App() {
 			<Route element={<MainLayout />}>
 				<Route path="/" element={<DashboardPage />} />
 				<Route path="/projects" element={<ProjectsPage />} />
+				<Route path="/projects/new" element={<NewProjectPage />} />
 				<Route path="/domains" element={<DomainsPage />} />
+				<Route path="/domains/new" element={<NewDomainPage />} />
 				<Route path="/dbs" element={<DatabasesPage />} />
+				<Route path="/dbs/new" element={<NewDatabasePage />} />
 				<Route path="/web-servers" element={<WebServersPage />} />
+				<Route path="/web-servers/new" element={<NewSitePage />} />
 				<Route path="/services" element={<ServicesPage />} />
 				<Route path="/terminal" element={<TerminalPage />} />
 				<Route path="/file-manager" element={<FileManagerPage />} />
+				<Route path="/file-manager/edit" element={<FileEditorPage />} />
 				<Route path="/logs" element={<LogsPage />} />
 				<Route path="/firewall" element={<FirewallPage />} />
+				<Route path="/firewall/new" element={<NewFirewallRulePage />} />
 				<Route path="/ssh-keys" element={<SshKeysPage />} />
+				<Route path="/ssh-keys/new" element={<NewSshKeyPage />} />
 				<Route path="/backups" element={<BackupsPage />} />
 				<Route path="/settings" element={<SettingsPage />} />
 				<Route path="/users" element={<UsersPage />} />
+				<Route path="/users/new" element={<NewUserPage />} />
 			</Route>
 			<Route path="*" element={<NotFoundPage />} />
 			<Route path="/login" element={<AuthPage />} />

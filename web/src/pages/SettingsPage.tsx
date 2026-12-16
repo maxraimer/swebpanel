@@ -1,5 +1,15 @@
 import { TbBell, TbDeviceFloppy, TbRefresh, TbServer, TbShieldLock } from 'react-icons/tb';
 import { Link } from 'react-router';
+import { useNotify } from '../components/notifications/context';
+import type { NotificationInput } from '../components/notifications/context';
+
+const testNotifications: NotificationInput[] = [
+	{ type: 'success', title: 'Сервіс nginx перезапущено', message: 'Конфігурація застосована без помилок' },
+	{ type: 'info', title: 'Розпочато резервне копіювання', message: 'Інкрементна копія → S3' },
+	{ type: 'warning', title: 'Диск заповнений на 77%', message: '/dev/sda1 · вільно 19 ГБ' },
+	{ type: 'error', title: 'Сервіс example-api впав', message: 'Main process exited, code=exited, status=1/FAILURE' },
+	{ type: 'success', title: 'SSL для staging.example.com оновлено', message: 'Дійсний до 16.03.2027' },
+];
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 const sections = [
@@ -31,6 +41,12 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 export default function SettingsPage() {
+	const notify = useNotify();
+
+	function sendTestNotifications() {
+		testNotifications.forEach((notification, index) => setTimeout(() => notify(notification), index * 400));
+	}
+
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex gap-4 min-h-0">
 			<nav className="hidden lg:block w-56 shrink-0" aria-label="Розділи налаштувань">
@@ -115,6 +131,9 @@ export default function SettingsPage() {
 					<Section id="notifications" title="Сповіщення">
 						<Field label="Email для сповіщень">
 							<input type="email" className="input input-sm w-full max-w-sm bg-base-200" defaultValue="admin@example.com" />
+						</Field>
+						<Field label="Сповіщення в панелі" hint="Спливають у правому верхньому куті. Надішле 5 тестових, щоб побачити стопку">
+							<button className="btn btn-neutral btn-xs self-start" onClick={sendTestNotifications}>Надіслати тестові сповіщення</button>
 						</Field>
 						<Field label="Telegram" hint="Надсилати сповіщення в чат через бота">
 							<input type="checkbox" className="toggle toggle-sm" aria-label="Сповіщення в Telegram" />
