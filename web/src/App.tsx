@@ -24,6 +24,7 @@ import BackupsPage from './pages/BackupsPage';
 import SettingsPage from './pages/SettingsPage';
 import UsersPage from './pages/users/UsersPage';
 import NewUserPage from './pages/users/NewUserPage';
+import UiKitPage from './pages/UiKitPage';
 
 export function App() {
 	return (
@@ -51,6 +52,7 @@ export function App() {
 				<Route path="/settings" element={<SettingsPage />} />
 				<Route path="/users" element={<UsersPage />} />
 				<Route path="/users/new" element={<NewUserPage />} />
+				<Route path="/ui-kit" element={<UiKitPage />} />
 			</Route>
 			<Route path="*" element={<NotFoundPage />} />
 			<Route path="/login" element={<AuthPage />} />

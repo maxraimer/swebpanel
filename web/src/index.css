@@ -84,3 +84,20 @@ input, .input, select, textarea {
 		transform: translateY(-0.75rem) scale(0.95);
 	}
 }
+
+/* Wrong TOTP code: the six boxes shake (components/TotpInput). */
+@keyframes totp-shake {
+	25% {
+		transform: translateX(-6px);
+	}
+	75% {
+		transform: translateX(6px);
+	}
+}
+
+/* daisyUI skeletons are base-300, the same as our table and card backgrounds: make them visible. */
+@layer utilities {
+	.skeleton {
+		background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+	}
+}
