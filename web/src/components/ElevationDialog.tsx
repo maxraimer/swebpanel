@@ -1,8 +1,8 @@
 import { TbShieldLock } from 'react-icons/tb';
 
-// Asked before privileged actions (step-up authentication). The user enters the panel's
-// separate confirmation password, not their Linux password; after that the panel does not
-// ask again for the configured period. Design-only for now: nothing is verified yet.
+// Asked before privileged actions (step-up authentication): the user enters the current
+// TOTP code from their authenticator app. After that the panel does not ask again for the
+// configured period. Design-only for now: nothing is verified yet.
 export default function ElevationDialog({ action, onClose }: { action: string | null; onClose: () => void }) {
 	if (action === null) {
 		return null;
@@ -22,10 +22,10 @@ export default function ElevationDialog({ action, onClose }: { action: string | 
 				</div>
 
 				<label className="flex flex-col gap-1 mt-5 text-sm">
-					Пароль підтвердження
-					<input type="password" className="input w-full bg-base-300" autoComplete="off" autoFocus />
+					Код із застосунку-автентифікатора
+					<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="input w-full bg-base-300 font-mono text-center text-lg tracking-[0.5em]" autoFocus />
 				</label>
-				<p className="mt-2 text-xs text-base-content/50">Це окремий пароль панелі, не пароль від вашого облікового запису Linux. Протягом 15 хвилин повторно питати не будемо.</p>
+				<p className="mt-2 text-xs text-base-content/50">Протягом 15 хвилин повторно питати не будемо. Немає доступу до телефону — використайте резервний код.</p>
 
 				<div className="modal-action">
 					<button className="btn btn-ghost btn-sm" onClick={onClose}>Скасувати</button>

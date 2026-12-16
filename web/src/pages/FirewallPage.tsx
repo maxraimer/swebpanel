@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { TbLockOpen, TbPencil, TbPlus, TbSearch, TbShieldCheck, TbTrash } from 'react-icons/tb';
+import { PortRanges, PortsSummary, PortsTable } from './firewall/PortsView';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 type RuleAction = 'allow' | 'deny' | 'limit';
@@ -70,18 +72,89 @@ function RuleRow({ rule }: { rule: Rule }) {
 	);
 }
 
+type Tab = 'rules' | 'ports';
+
+const tabs: { id: Tab; title: string }[] = [
+	{ id: 'rules', title: 'Правила' },
+	{ id: 'ports', title: 'Порти' },
+];
+
+function RulesTable() {
+	return (
+		<table className="table table-sm table-pin-rows">
+			<thead>
+				<tr className="bg-base-300 text-base-content/50">
+					<th>#</th>
+					<th>Дія</th>
+					<th>Напрямок</th>
+					<th>Порт</th>
+					<th>Джерело</th>
+					<th>Коментар</th>
+					<th>Активне</th>
+					<th className="w-20" />
+				</tr>
+			</thead>
+			<tbody>
+				{rules.map((rule) => <RuleRow key={rule.id} rule={rule} />)}
+			</tbody>
+		</table>
+	);
+}
+
+function BannedIps() {
+	return (
+		<aside className="hidden xl:flex flex-col w-80 shrink-0 border-l border-base-content/10" aria-label="Заблоковані IP">
+			<div className="flex items-center justify-between px-4 py-2 border-b border-base-content/10">
+				<span className="text-sm font-semibold">Заблоковані IP</span>
+				<span className="badge badge-soft badge-error badge-sm">{bannedIps.length}</span>
+			</div>
+			<p className="px-4 pt-2 text-xs text-base-content/50">Автоматичні блокування fail2ban</p>
+			<ul className="flex-1 min-h-0 overflow-auto p-2">
+				{bannedIps.map((banned) => (
+					<li key={banned.ip} className="group flex items-center gap-3 px-2 py-1.5 rounded-field hover:bg-base-content/5">
+						<div className="flex-1 min-w-0">
+							<div className="font-mono text-sm">{banned.ip}</div>
+							<div className="text-xs text-base-content/50">
+								{banned.jail}
+								{' · '}
+								{banned.attempts}
+								{' спроб · з '}
+								{banned.since}
+							</div>
+						</div>
+						<button className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Розблокувати ${banned.ip}`} title="Розблокувати">
+							<TbLockOpen className="size-3.5" />
+						</button>
+					</li>
+				))}
+			</ul>
+		</aside>
+	);
+}
+
 export default function FirewallPage() {
+	const [tab, setTab] = useState<Tab>('rules');
+	const isRules = tab === 'rules';
+
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0">
 			<div className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
-				<div className="flex items-center gap-4 p-2 pl-4 bg-base-200/60">
+				<div className="flex items-center gap-4 p-2 bg-base-200/60">
+					<div role="tablist" className="join">
+						{tabs.map((item) => (
+							<button key={item.id} role="tab" aria-selected={tab === item.id} className={`btn btn-sm join-item ${tab === item.id ? 'btn-primary' : 'btn-neutral'}`} onClick={() => setTab(item.id)}>
+								{item.title}
+							</button>
+						))}
+					</div>
+
 					<label className="label gap-2 text-sm text-base-content cursor-pointer">
 						<input type="checkbox" className="toggle toggle-sm toggle-success" defaultChecked />
 						<TbShieldCheck className="size-4 text-success" />
 						Файрвол увімкнено
 					</label>
 
-					<div className="flex items-center gap-3 text-xs text-base-content/60">
+					<div className="hidden 2xl:flex items-center gap-3 text-xs text-base-content/60">
 						<span>
 							Вхідні за замовчуванням:
 							{' '}
@@ -96,71 +169,35 @@ export default function FirewallPage() {
 
 					<label className="input input-sm w-56 ml-auto bg-base-300">
 						<TbSearch className="size-4 opacity-50" />
-						<input type="search" placeholder="Порт, IP або коментар" />
+						<input type="search" placeholder={isRules ? 'Порт, IP або коментар' : 'Порт, процес або проект'} />
 					</label>
 
-					<button className="btn btn-primary btn-sm">
-						<TbPlus className="size-4" />
-						Додати правило
-					</button>
+					{isRules && (
+						<button className="btn btn-primary btn-sm">
+							<TbPlus className="size-4" />
+							Додати правило
+						</button>
+					)}
 				</div>
 
 				<div className="flex flex-1 min-h-0">
 					<div className="flex-1 min-w-0 overflow-auto">
-						<table className="table table-sm table-pin-rows">
-							<thead>
-								<tr className="bg-base-300 text-base-content/50">
-									<th>#</th>
-									<th>Дія</th>
-									<th>Напрямок</th>
-									<th>Порт</th>
-									<th>Джерело</th>
-									<th>Коментар</th>
-									<th>Активне</th>
-									<th className="w-20" />
-								</tr>
-							</thead>
-							<tbody>
-								{rules.map((rule) => <RuleRow key={rule.id} rule={rule} />)}
-							</tbody>
-						</table>
+						{isRules ? <RulesTable /> : <PortsTable />}
 					</div>
-
-					<aside className="hidden xl:flex flex-col w-80 shrink-0 border-l border-base-content/10" aria-label="Заблоковані IP">
-						<div className="flex items-center justify-between px-4 py-2 border-b border-base-content/10">
-							<span className="text-sm font-semibold">Заблоковані IP</span>
-							<span className="badge badge-soft badge-error badge-sm">{bannedIps.length}</span>
-						</div>
-						<p className="px-4 pt-2 text-xs text-base-content/50">Автоматичні блокування fail2ban</p>
-						<ul className="flex-1 min-h-0 overflow-auto p-2">
-							{bannedIps.map((banned) => (
-								<li key={banned.ip} className="group flex items-center gap-3 px-2 py-1.5 rounded-field hover:bg-base-content/5">
-									<div className="flex-1 min-w-0">
-										<div className="font-mono text-sm">{banned.ip}</div>
-										<div className="text-xs text-base-content/50">
-											{banned.jail}
-											{' · '}
-											{banned.attempts}
-											{' спроб · з '}
-											{banned.since}
-										</div>
-									</div>
-									<button className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`Розблокувати ${banned.ip}`} title="Розблокувати">
-										<TbLockOpen className="size-3.5" />
-									</button>
-								</li>
-							))}
-						</ul>
-					</aside>
+					{isRules ? <BannedIps /> : <PortRanges />}
 				</div>
 
 				<footer className="flex items-center gap-4 px-4 h-8 border-t border-base-content/10 text-xs text-base-content/60">
-					<span>
-						{rules.length}
-						{' правил, '}
-						{rules.filter((rule) => !rule.isEnabled).length}
-						{' вимкнено'}
-					</span>
+					{isRules
+						? (
+								<span>
+									{rules.length}
+									{' правил, '}
+									{rules.filter((rule) => !rule.isEnabled).length}
+									{' вимкнено'}
+								</span>
+							)
+						: <PortsSummary />}
 					<span className="ml-auto">ufw 0.36.2</span>
 					<span>IPv6 увімкнено</span>
 				</footer>

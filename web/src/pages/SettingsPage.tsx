@@ -77,26 +77,25 @@ export default function SettingsPage() {
 								<Link to="/users" className="text-xs text-primary hover:underline">Керувати доступом на сторінці «Користувачі»</Link>
 							</div>
 						</Field>
-						<Field label="Пароль підтвердження дій" hint="Окремий від пароля Linux. Потрібен для дій з правами root: керування користувачами, файрволом, сервісами, конфігами">
-							<div className="flex items-center gap-3 text-sm">
-								<span className="badge badge-soft badge-success badge-sm">Встановлено</span>
-								<span className="text-xs text-base-content/50">змінено 03.12.2026</span>
-								<button className="btn btn-neutral btn-xs">Змінити</button>
+						<Field label="Двофакторна автентифікація (TOTP)" hint="Код із застосунку-автентифікатора потрібен при вході в панель і для підтвердження дій з правами root: керування користувачами, файрволом, сервісами, конфігами">
+							<div className="flex flex-col gap-2 text-sm">
+								<div className="flex items-center gap-3">
+									<span className="badge badge-soft badge-success badge-sm">Обов'язкова</span>
+									<span className="text-xs text-base-content/50">застосунок підключено 03.12.2026</span>
+								</div>
+								<div className="flex gap-2">
+									<button className="btn btn-neutral btn-xs">Підключити інший пристрій</button>
+									<button className="btn btn-neutral btn-xs">Резервні коди (8 з 10)</button>
+								</div>
 							</div>
 						</Field>
-						<Field label="Не питати повторно" hint="Скільки часу після підтвердження можна виконувати такі дії без пароля">
+						<Field label="Не питати код повторно" hint="Скільки часу після підтвердження можна виконувати дії з правами root без нового коду">
 							<select className="select select-sm w-full max-w-sm bg-base-200" defaultValue="15">
 								<option value="0">Питати щоразу</option>
 								<option value="5">5 хвилин</option>
 								<option value="15">15 хвилин</option>
 								<option value="30">30 хвилин</option>
 							</select>
-						</Field>
-						<Field label="Двофакторна автентифікація" hint="Код з застосунку-автентифікатора (TOTP) при вході в панель">
-							<div className="flex items-center gap-3 text-sm">
-								<input type="checkbox" className="toggle toggle-sm toggle-success" aria-label="Двофакторна автентифікація" />
-								<span className="text-xs text-warning">Рекомендовано увімкнути</span>
-							</div>
 						</Field>
 						<Field label="Тривалість сесії" hint="Після цього часу без активності потрібно увійти знову">
 							<select className="select select-sm w-full max-w-sm bg-base-200" defaultValue="60">

@@ -12,7 +12,7 @@ export default function SidebarElevation({ isCollapsed }: { isCollapsed: boolean
 	}
 
 	return (
-		<div className="flex flex-1 min-w-0 items-center gap-2 px-2 h-8 rounded-field bg-success/10 text-success text-xs">
+		<div className="flex flex-1 min-w-0 items-center gap-2 px-2 py-1 h-8 rounded-field bg-success/10 text-success text-xs">
 			<TbLockOpen className="size-4 shrink-0" />
 			<span className="flex-1 min-w-0 truncate">
 				{'Підтверджено ще '}
