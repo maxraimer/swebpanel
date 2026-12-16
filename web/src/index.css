@@ -28,8 +28,8 @@
 	--color-secondary-content: oklch(98% 0.01 295);
 	--color-accent: oklch(76% 0.13 185);
 	--color-accent-content: oklch(20% 0.04 185);
-	--color-neutral: oklch(28% 0.015 260);
-	--color-neutral-content: oklch(90% 0.01 260);
+	--color-neutral: oklch(34% 0.02 260);
+	--color-neutral-content: oklch(94% 0.01 260);
 
 	/* Status colors. */
 	--color-info: oklch(72% 0.13 230);

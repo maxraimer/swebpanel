@@ -8,12 +8,14 @@ export default function AuthPage() {
 					<legend className="fieldset-legend text-lg font-bold bg-accent text-accent-content py-1 px-4 rounded">Вхід</legend>
 
 					<label className="label mt-1"><TbUser />Логін</label>
-					<input type="text" className="input" placeholder="Введіть логін" />
+					<input type="text" className="input" placeholder="Користувач сервера" autoComplete="username" />
 
 					<label className="label mt-1"><TbLock />Пароль</label>
-					<input type="password" className="input" placeholder="Введіть пароль" />
+					<input type="password" className="input" placeholder="Пароль від облікового запису" autoComplete="current-password" />
 
 					<button className="btn btn-neutral mt-4"><TbDoor />Увійти</button>
+
+					<p className="mt-2 text-xs text-base-content/50">Використовуйте обліковий запис Linux, якому дозволено доступ до панелі.</p>
 				</fieldset>
 			</div>
 		</div>

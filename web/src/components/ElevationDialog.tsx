@@ -1,0 +1,38 @@
+import { TbShieldLock } from 'react-icons/tb';
+
+// Asked before privileged actions (step-up authentication). The user enters the panel's
+// separate confirmation password, not their Linux password; after that the panel does not
+// ask again for the configured period. Design-only for now: nothing is verified yet.
+export default function ElevationDialog({ action, onClose }: { action: string | null; onClose: () => void }) {
+	if (action === null) {
+		return null;
+	}
+
+	return (
+		<div className="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="elevation-title">
+			<div className="modal-box max-w-sm bg-base-200 border border-base-content/10">
+				<div className="flex items-start gap-4">
+					<div className="grid place-items-center size-10 shrink-0 rounded-field bg-warning/15 text-warning">
+						<TbShieldLock className="size-5" />
+					</div>
+					<div className="min-w-0">
+						<h2 id="elevation-title" className="font-semibold">Підтвердіть дію</h2>
+						<p className="mt-1 text-sm text-base-content/70">{action}</p>
+					</div>
+				</div>
+
+				<label className="flex flex-col gap-1 mt-5 text-sm">
+					Пароль підтвердження
+					<input type="password" className="input w-full bg-base-300" autoComplete="off" autoFocus />
+				</label>
+				<p className="mt-2 text-xs text-base-content/50">Це окремий пароль панелі, не пароль від вашого облікового запису Linux. Протягом 15 хвилин повторно питати не будемо.</p>
+
+				<div className="modal-action">
+					<button className="btn btn-ghost btn-sm" onClick={onClose}>Скасувати</button>
+					<button className="btn btn-warning btn-sm" onClick={onClose}>Підтвердити</button>
+				</div>
+			</div>
+			<button className="modal-backdrop" aria-label="Закрити" onClick={onClose} />
+		</div>
+	);
+}

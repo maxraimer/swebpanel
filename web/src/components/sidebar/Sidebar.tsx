@@ -3,6 +3,7 @@ import SidebarMenuLink from './SidebarMenuLink';
 import { TbArchive, TbBox, TbDatabase, TbFolder, TbHome, TbKey, TbLogs, TbRouter, TbServerCog, TbSettings, TbShieldLock, TbTerminal2, TbUser, TbWorld } from 'react-icons/tb';
 import SidebarDivider from './SidebarDivider';
 import SidebarCollapseButton from './SidebarCollapseButton';
+import SidebarElevation from './SidebarElevation';
 
 export default function Sidebar() {
 	const [isCollapsed, setIsCollapsed] = useState<boolean>(() => localStorage.getItem('sidebar-collapsed') === 'true');
@@ -35,8 +36,11 @@ export default function Sidebar() {
 				<SidebarMenuLink to="/users" title="Користувачі" icon={<TbUser className="size-4" />} isCollapsed={isCollapsed} />
 			</ul>
 
-			<div className="flex justify-end items-center">
-				<SidebarCollapseButton isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+			<div className="flex flex-col gap-2 pt-2">
+				<SidebarElevation isCollapsed={isCollapsed} />
+				<div className="flex justify-end">
+					<SidebarCollapseButton isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+				</div>
 			</div>
 		</div>
 	);
