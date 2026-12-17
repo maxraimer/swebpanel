@@ -1,1 +1,1 @@
-packages: [server, web]
+packages: [server, web, packages/shared]

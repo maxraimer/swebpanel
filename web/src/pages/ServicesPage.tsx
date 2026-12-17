@@ -1,18 +1,5 @@
 import { TbDots, TbPlayerPlay, TbPlayerStop, TbRefresh, TbRotateClockwise, TbSearch } from 'react-icons/tb';
-
-// Static mock data: the page is design-only for now, there is no backend connection yet.
-type ServiceState = 'running' | 'stopped' | 'failed';
-
-interface Service {
-	name: string;
-	description: string;
-	state: ServiceState;
-	isEnabled: boolean;
-	since?: string;
-	pid?: number;
-	cpu?: number;
-	memory?: number;
-}
+import type { Service, ServiceState } from 'swebpanel-shared';
 
 const services: Service[] = [
 	{ name: 'nginx', description: 'A high performance web server and a reverse proxy server', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 1042, cpu: 0.4, memory: 18_400_000 },
