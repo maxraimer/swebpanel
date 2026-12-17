@@ -1,0 +1,20 @@
+import { z } from 'zod';
+
+export const apiErrorCodeSchema = z.enum([
+	'UNAUTHENTICATED',
+	'ELEVATION_REQUIRED',
+	'FORBIDDEN',
+	'CONFLICT',
+	'VALIDATION_FAILED',
+	'INTERNAL',
+]);
+
+export const apiErrorSchema = z.object({
+	statusCode: z.number().int().positive(),
+	code: apiErrorCodeSchema,
+	message: z.string(),
+	details: z.record(z.string(), z.string()).optional(),
+});
+
+export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
