@@ -1,12 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './api/queryClient.ts';
 import { App } from './App.tsx';
 import NotificationsProvider from './components/notifications/NotificationsProvider';
 import './index.css';
-
-const queryClient = new QueryClient();
 
 // Mocked API for development: see VITE_API_MOCKS in web/.env.example.
 if (import.meta.env.DEV && import.meta.env.VITE_API_MOCKS === 'true') {
