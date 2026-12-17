@@ -1,20 +1,9 @@
 import { TbDots, TbPlayerPlay, TbPlayerStop, TbRefresh, TbRotateClockwise, TbSearch } from 'react-icons/tb';
 import type { Service, ServiceState } from 'swebpanel-shared';
-
-const services: Service[] = [
-	{ name: 'nginx', description: 'A high performance web server and a reverse proxy server', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 1042, cpu: 0.4, memory: 18_400_000 },
-	{ name: 'postgresql', description: 'PostgreSQL RDBMS', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 1108, cpu: 1.2, memory: 214_000_000 },
-	{ name: 'redis-server', description: 'Advanced key-value store', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 1131, cpu: 0.3, memory: 9_800_000 },
-	{ name: 'example-api', description: 'example.com API (Node.js)', state: 'failed', isEnabled: true, since: '12 хв тому' },
-	{ name: 'cs2-server', description: 'Counter-Strike 2 dedicated server (user cs2)', state: 'running', isEnabled: true, since: '6 год 14 хв', pid: 20488, cpu: 38, memory: 2_900_000_000 },
-	{ name: 'minecraft', description: 'Minecraft Paper server (user minecraft)', state: 'stopped', isEnabled: false },
-	{ name: 'docker', description: 'Docker Application Container Engine', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 987, cpu: 2.1, memory: 96_500_000 },
-	{ name: 'ssh', description: 'OpenBSD Secure Shell server', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 812, cpu: 0, memory: 6_100_000 },
-	{ name: 'cron', description: 'Regular background program processing daemon', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 795, cpu: 0, memory: 2_700_000 },
-	{ name: 'fail2ban', description: 'Fail2Ban Service', state: 'running', isEnabled: true, since: '1 д 8 год', pid: 1210, cpu: 0.1, memory: 31_200_000 },
-	{ name: 'staging-worker', description: 'staging.example.com queue worker', state: 'stopped', isEnabled: false },
-	{ name: 'mysql', description: 'MySQL Community Server', state: 'stopped', isEnabled: false },
-];
+import { useServices } from '../api/services';
+import ErrorState from '../components/states/ErrorState';
+import SkeletonRows from '../components/states/SkeletonRows';
+import { formatSince } from '../utils/format';
 
 const stateView: Record<ServiceState, { label: string; status: string; badge: string }> = {
 	running: { label: 'Працює', status: 'status-success', badge: 'badge-success' },
@@ -22,12 +11,14 @@ const stateView: Record<ServiceState, { label: string; status: string; badge: st
 	failed: { label: 'Помилка', status: 'status-error', badge: 'badge-error' },
 };
 
-const filters = [
-	{ title: 'Усі', count: services.length, isActive: true },
-	{ title: 'Працюють', count: services.filter((service) => service.state === 'running').length, isActive: false },
-	{ title: 'Зупинені', count: services.filter((service) => service.state === 'stopped').length, isActive: false },
-	{ title: 'З помилкою', count: services.filter((service) => service.state === 'failed').length, isActive: false },
-];
+function getFilters(services: Service[]) {
+	return [
+		{ title: 'Усі', count: services.length, isActive: true },
+		{ title: 'Працюють', count: services.filter((service) => service.state === 'running').length, isActive: false },
+		{ title: 'Зупинені', count: services.filter((service) => service.state === 'stopped').length, isActive: false },
+		{ title: 'З помилкою', count: services.filter((service) => service.state === 'failed').length, isActive: false },
+	];
+}
 
 function formatMemory(bytes: number): string {
 	return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} ГБ` : `${Math.round(bytes / 1_000_000)} МБ`;
@@ -73,7 +64,7 @@ function ServiceRow({ service }: { service: Service }) {
 			<td>
 				<input type="checkbox" className="toggle toggle-xs" defaultChecked={service.isEnabled} aria-label={`Автозапуск ${service.name}`} />
 			</td>
-			<td className="text-base-content/70">{service.since ?? '—'}</td>
+			<td className="text-base-content/70">{service.since ? formatSince(service.since) : '—'}</td>
 			<td className="text-right tabular-nums font-mono text-xs text-base-content/70">{service.pid ?? '—'}</td>
 			<td className="text-right tabular-nums text-base-content/70">{service.cpu === undefined ? '—' : `${service.cpu}%`}</td>
 			<td className="text-right tabular-nums text-base-content/70">{service.memory === undefined ? '—' : formatMemory(service.memory)}</td>
@@ -85,6 +76,8 @@ function ServiceRow({ service }: { service: Service }) {
 }
 
 export default function ServicesPage() {
+	const { data: services = [], isPending, error, refetch } = useServices();
+	const filters = getFilters(services);
 	const failedCount = services.filter((service) => service.state === 'failed').length;
 
 	return (
@@ -122,23 +115,28 @@ export default function ServicesPage() {
 				)}
 
 				<div className="flex-1 min-h-0 overflow-auto">
-					<table className="table table-sm table-pin-rows">
-						<thead>
-							<tr className="bg-base-300 text-base-content/50">
-								<th>Сервіс</th>
-								<th>Стан</th>
-								<th>Автозапуск</th>
-								<th>Працює</th>
-								<th className="text-right">PID</th>
-								<th className="text-right">CPU</th>
-								<th className="text-right">Пам'ять</th>
-								<th className="w-28" />
-							</tr>
-						</thead>
-						<tbody>
-							{services.map((service) => <ServiceRow key={service.name} service={service} />)}
-						</tbody>
-					</table>
+					{error
+						? <ErrorState message={error.message} onRetry={() => void refetch()} />
+						: (
+								<table className="table table-sm table-pin-rows">
+									<thead>
+										<tr className="bg-base-300 text-base-content/50">
+											<th>Сервіс</th>
+											<th>Стан</th>
+											<th>Автозапуск</th>
+											<th>Працює</th>
+											<th className="text-right">PID</th>
+											<th className="text-right">CPU</th>
+											<th className="text-right">Пам'ять</th>
+											<th className="w-28" />
+										</tr>
+									</thead>
+									<tbody>
+										{isPending && <SkeletonRows columns={8} />}
+										{services.map((service) => <ServiceRow key={service.name} service={service} />)}
+									</tbody>
+								</table>
+							)}
 				</div>
 
 				<footer className="flex items-center gap-4 px-4 h-8 border-t border-base-content/10 text-xs text-base-content/60">
