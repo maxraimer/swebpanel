@@ -4,10 +4,11 @@ import { servicesHandlers } from './services';
 import { firewallHandlers } from './firewall';
 import { logsHandlers } from './logs';
 import { settingsHandlers } from './settings';
+import { dashboardHandlers } from './dashboard';
 import { sshHandlers } from './ssh';
 import { usersHandlers } from './users';
 
-export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers];
+export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers, ...dashboardHandlers];
 
 interface UnhandledFrame {
 	frame: { protocol: string; data: unknown };

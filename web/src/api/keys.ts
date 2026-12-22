@@ -12,4 +12,6 @@ export const queryKeys = {
 	projects: ['projects'],
 	logs: ['logs'],
 	logSources: ['log-sources'],
+	dashboard: ['dashboard'],
+	updates: ['updates'],
 };

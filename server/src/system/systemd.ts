@@ -43,6 +43,11 @@ export class Systemd {
 		return units.filter((unit) => unit.load === 'loaded').map((unit) => unit.unit);
 	}
 
+	async failedServiceUnits(): Promise<string[]> {
+		const { stdout } = await this.runner.run('systemctl', ['list-units', '--type=service', '--state=failed', '--output=json', '--no-pager', '--plain']);
+		return (JSON.parse(stdout) as { unit: string }[]).map((unit) => unit.unit);
+	}
+
 	async show(units: readonly string[], properties: readonly string[]): Promise<UnitProperties[]> {
 		if (units.length === 0) {
 			return [];

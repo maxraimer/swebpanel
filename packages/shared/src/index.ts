@@ -12,3 +12,4 @@ export * from './user.js';
 export * from './ssh.js';
 export * from './firewall.js';
 export * from './logs.js';
+export * from './dashboard.js';

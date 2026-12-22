@@ -9,6 +9,7 @@ import { ServicesModule } from './services/services.module.js';
 import { FirewallModule } from './firewall/firewall.module.js';
 import { LogsModule } from './logs/logs.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { SshModule } from './ssh/ssh.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module.js';
 		FirewallModule,
 		LogsModule,
 		SettingsModule,
+		DashboardModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],
