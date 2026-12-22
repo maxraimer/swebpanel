@@ -35,11 +35,15 @@ const programs = [
 	'sendmail',
 	'docker',
 	'pg_restore',
+	'steamcmd',
+	'java',
+	'node',
+	'php',
 ] as const;
 
 export type Program = typeof programs[number];
 
-const searchPath = ['/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin', '/sbin', '/bin'];
+const searchPath = ['/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin', '/sbin', '/bin', '/usr/games'];
 
 function locate(program: Program): string | null {
 	// Types already limit callers; this also stops a name built at run time.

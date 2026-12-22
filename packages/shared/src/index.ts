@@ -13,3 +13,7 @@ export * from './ssh.js';
 export * from './firewall.js';
 export * from './logs.js';
 export * from './dashboard.js';
+export * from './job.js';
+export * from './nginx.js';
+export * from './domain.js';
+export * from './project.js';

@@ -10,6 +10,10 @@ import { FirewallModule } from './firewall/firewall.module.js';
 import { LogsModule } from './logs/logs.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
+import { NginxModule } from './nginx/nginx.module.js';
+import { DomainsModule } from './domains/domains.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
 import { SshModule } from './ssh/ssh.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -24,6 +28,10 @@ import { UsersModule } from './users/users.module.js';
 		LogsModule,
 		SettingsModule,
 		DashboardModule,
+		JobsModule,
+		NginxModule,
+		DomainsModule,
+		ProjectsModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],

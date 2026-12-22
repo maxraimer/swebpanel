@@ -65,4 +65,15 @@ export const migrations: string[] = [
 		project TEXT NOT NULL
 	);
 	`,
+	`
+	CREATE TABLE domains (
+		name TEXT PRIMARY KEY,
+		project TEXT,
+		port INTEGER NOT NULL DEFAULT 0,
+		www TEXT NOT NULL,
+		https INTEGER NOT NULL,
+		hsts INTEGER NOT NULL,
+		created_at TEXT NOT NULL
+	);
+	`,
 ];

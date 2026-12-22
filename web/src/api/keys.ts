@@ -14,4 +14,9 @@ export const queryKeys = {
 	logSources: ['log-sources'],
 	dashboard: ['dashboard'],
 	updates: ['updates'],
+	job: (id: string) => ['job', id],
+	nginx: ['nginx'],
+	nginxSite: (file: string) => ['nginx', 'site', file],
+	domains: ['domains'],
+	projectSuggestion: ['projects', 'suggestion'],
 };

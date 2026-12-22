@@ -9,6 +9,6 @@ import { ProjectPorts } from './project-ports.js';
 	imports: [DatabaseModule, SystemModule],
 	controllers: [FirewallController],
 	providers: [FirewallService, ProjectPorts],
-	exports: [FirewallService],
+	exports: [FirewallService, ProjectPorts],
 })
 export class FirewallModule {}

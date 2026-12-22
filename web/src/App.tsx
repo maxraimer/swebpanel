@@ -27,6 +27,7 @@ import RecoveryCodesPage from './pages/settings/RecoveryCodesPage';
 import UsersPage from './pages/users/UsersPage';
 import NewUserPage from './pages/users/NewUserPage';
 import UiKitPage from './pages/UiKitPage';
+import JobPage from './pages/JobPage';
 
 export function App() {
 	return (
@@ -51,6 +52,7 @@ export function App() {
 				<Route path="/ssh-keys" element={<SshKeysPage />} />
 				<Route path="/ssh-keys/new" element={<NewSshKeyPage />} />
 				<Route path="/backups" element={<BackupsPage />} />
+				<Route path="/jobs/:id" element={<JobPage />} />
 				<Route path="/settings" element={<SettingsPage />} />
 				<Route path="/settings/totp" element={<ReplaceTotpPage />} />
 				<Route path="/settings/recovery-codes" element={<RecoveryCodesPage />} />
