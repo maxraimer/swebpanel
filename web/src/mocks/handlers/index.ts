@@ -1,9 +1,10 @@
 import type { HttpNetworkFrame } from 'msw/experimental';
 import { authHandlers } from './auth';
 import { servicesHandlers } from './services';
+import { sshHandlers } from './ssh';
 import { usersHandlers } from './users';
 
-export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers];
+export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers];
 
 interface UnhandledFrame {
 	frame: { protocol: string; data: unknown };

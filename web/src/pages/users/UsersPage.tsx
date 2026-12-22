@@ -90,7 +90,8 @@ function UserActions({ user, isSelf }: { user: ServerUser; isSelf: boolean }) {
 			? `Обліковий запис ${user.login} і тека ${user.home} будуть видалені назавжди.`
 			: `Обліковий запис ${user.login} буде видалено, тека ${user.home} залишиться.`;
 		if (await confirm({ title: 'Видалити користувача?', message, typeToConfirm: user.login })) {
-			remove.mutate({ login: user.login, removeHome }, { onSuccess: () => notify({ type: 'success', title: `Користувача ${user.login} видалено` }) });
+			// mutateAsync: the row is gone from the list before mutate()'s own callbacks could run.
+			remove.mutateAsync({ login: user.login, removeHome }).then(() => notify({ type: 'success', title: `Користувача ${user.login} видалено` }), () => undefined);
 		}
 	}
 

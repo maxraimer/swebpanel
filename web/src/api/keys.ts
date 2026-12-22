@@ -4,4 +4,6 @@ export const queryKeys = {
 	services: ['services'],
 	settings: ['settings'],
 	users: ['users'],
+	sshKeys: ['ssh-keys'],
+	sshConfig: ['ssh-config'],
 };
