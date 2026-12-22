@@ -1,41 +1,21 @@
 import type { IconType } from 'react-icons';
-import { TbBrandMinecraft, TbCrown, TbDeviceGamepad2, TbDots, TbInfoCircle, TbKey, TbLock, TbSearch, TbServerCog, TbUser, TbUserPlus } from 'react-icons/tb';
+import { TbBrandMinecraft, TbCrown, TbDeviceGamepad2, TbInfoCircle, TbKey, TbLock, TbLockOpen, TbRefresh, TbSearch, TbServerCog, TbTrash, TbUser, TbUserPlus, TbUsers } from 'react-icons/tb';
 import { Link } from 'react-router';
-import { requestElevation } from '../../api/elevation';
+import type { ServerUser, UserKind } from 'swebpanel-shared';
+import { useCurrentUser } from '../../api/auth';
+import { useDeleteUser, useUpdateUser, useUsers } from '../../api/users';
+import ActionsMenu from '../../components/ActionsMenu';
+import type { MenuEntry } from '../../components/ActionsMenu';
+import { useConfirm } from '../../components/confirm/context';
 import { useNotify } from '../../components/notifications/context';
+import EmptyState from '../../components/states/EmptyState';
+import ErrorState from '../../components/states/ErrorState';
+import SkeletonRows from '../../components/states/SkeletonRows';
+import { useSearchParam } from '../../hooks/useSearchParam';
+import { formatDateTime } from '../../utils/format';
 
-// Static mock data: the page is design-only for now, there is no backend connection yet.
-// These are Linux accounts on the server (/etc/passwd). Panel sign-in also uses them,
+// Linux accounts on the server (NSS: /etc/passwd, LDAP…). Panel sign-in also uses them,
 // but only for accounts explicitly allowed here (panelAccess).
-type UserKind = 'admin' | 'regular' | 'service' | 'system';
-
-interface ServerUser {
-	login: string;
-	uid: number;
-	kind: UserKind;
-	groups: string[];
-	home: string;
-	shell: string;
-	sshKeys: number;
-	diskUsage?: string;
-	lastLogin?: string;
-	isLocked: boolean;
-	panelAccess: boolean;
-	service?: { name: string; icon: IconType; isRunning: boolean };
-}
-
-const users: ServerUser[] = [
-	{ login: 'root', uid: 0, kind: 'admin', groups: ['root'], home: '/root', shell: '/bin/bash', sshKeys: 4, diskUsage: '1.2 ГБ', lastLogin: 'сьогодні, 17:02', isLocked: false, panelAccess: false },
-	{ login: 'maxim', uid: 1000, kind: 'admin', groups: ['sudo', 'docker', 'adm'], home: '/home/maxim', shell: '/bin/bash', sshKeys: 2, diskUsage: '3.4 ГБ', lastLogin: 'сьогодні, 11:24', isLocked: false, panelAccess: true },
-	{ login: 'deploy', uid: 1001, kind: 'regular', groups: ['www-data', 'docker'], home: '/home/deploy', shell: '/bin/bash', sshKeys: 1, diskUsage: '640 МБ', lastLogin: 'сьогодні, 09:10', isLocked: false, panelAccess: false },
-	{ login: 'cs2', uid: 1002, kind: 'service', groups: ['cs2'], home: '/srv/cs2', shell: '/usr/sbin/nologin', sshKeys: 0, diskUsage: '38.6 ГБ', isLocked: false, panelAccess: false, service: { name: 'cs2-server', icon: TbDeviceGamepad2, isRunning: true } },
-	{ login: 'minecraft', uid: 1003, kind: 'service', groups: ['minecraft'], home: '/srv/minecraft', shell: '/usr/sbin/nologin', sshKeys: 0, diskUsage: '4.1 ГБ', isLocked: false, panelAccess: false, service: { name: 'minecraft', icon: TbBrandMinecraft, isRunning: false } },
-	{ login: 'backup', uid: 1004, kind: 'regular', groups: ['backup'], home: '/home/backup', shell: '/bin/bash', sshKeys: 1, diskUsage: '120 МБ', lastLogin: '16.12.2026 03:00', isLocked: false, panelAccess: false },
-	{ login: 'olddev', uid: 1005, kind: 'regular', groups: ['www-data'], home: '/home/olddev', shell: '/bin/bash', sshKeys: 1, diskUsage: '2.2 ГБ', lastLogin: '18.08.2026', isLocked: true, panelAccess: false },
-	{ login: 'www-data', uid: 33, kind: 'system', groups: ['www-data'], home: '/var/www', shell: '/usr/sbin/nologin', sshKeys: 0, isLocked: false, panelAccess: false, service: { name: 'nginx', icon: TbServerCog, isRunning: true } },
-	{ login: 'postgres', uid: 114, kind: 'system', groups: ['postgres', 'ssl-cert'], home: '/var/lib/postgresql', shell: '/bin/bash', sshKeys: 0, isLocked: false, panelAccess: false, service: { name: 'postgresql', icon: TbServerCog, isRunning: true } },
-];
-
 const kindView: Record<UserKind, { label: string; badge: string; icon: IconType }> = {
 	admin: { label: 'Адміністратор', badge: 'badge-primary', icon: TbCrown },
 	regular: { label: 'Користувач', badge: 'badge-ghost text-base-content/70', icon: TbUser },
@@ -43,66 +23,120 @@ const kindView: Record<UserKind, { label: string; badge: string; icon: IconType 
 	system: { label: 'Системний', badge: 'badge-ghost text-base-content/50', icon: TbServerCog },
 };
 
-const kindFilters = [
-	{ title: 'Усі', isActive: false },
-	{ title: 'Люди', isActive: false },
-	{ title: 'Сервісні', isActive: false },
+const filterValues = ['all', 'people', 'service'] as const;
+type Filter = typeof filterValues[number];
+
+const kindFilters: { value: Filter; title: string }[] = [
+	{ value: 'all', title: 'Усі' },
+	{ value: 'people', title: 'Люди' },
+	{ value: 'service', title: 'Сервісні' },
 ];
 
-// Accounts that can never sign in to the panel, whatever the settings say.
-function panelBlockReason(user: ServerUser): string | null {
-	if (user.uid === 0) {
-		return 'Вхід під root заборонено завжди';
+function matchesFilter(user: ServerUser, filter: Filter): boolean {
+	if (filter === 'people') {
+		return user.kind === 'admin' || user.kind === 'regular';
 	}
-	if (user.kind === 'system' || user.kind === 'service') {
-		return 'Системні та сервісні облікові записи не можуть входити в панель';
+	if (filter === 'service') {
+		return user.kind === 'service' || user.kind === 'system';
 	}
-	if (user.shell.endsWith('nologin')) {
-		return 'Користувач без оболонки (nologin)';
+	return true;
+}
+
+function serviceIcon(user: ServerUser): IconType {
+	const name = user.service?.name ?? '';
+	if (name.includes('minecraft')) {
+		return TbBrandMinecraft;
 	}
-	if (user.isLocked) {
-		return 'Обліковий запис заблоковано';
+	if (name.includes('cs2') || name.includes('game')) {
+		return TbDeviceGamepad2;
 	}
-	return null;
+	return kindView[user.kind].icon;
 }
 
 function UserIcon({ icon: Icon, className }: { icon: IconType; className: string }) {
 	return <Icon className={className} />;
 }
 
-function PanelAccessCell({ user, onRequestChange }: { user: ServerUser; onRequestChange: (user: ServerUser) => void }) {
-	const blockReason = panelBlockReason(user);
+function PanelAccessCell({ user }: { user: ServerUser }) {
+	const update = useUpdateUser();
+	const notify = useNotify();
 
-	if (blockReason) {
+	if (user.panelBlockReason) {
 		return (
-			<span className="inline-flex items-center gap-1 text-base-content/30" title={blockReason}>
+			<span className="inline-flex items-center gap-1 text-base-content/30" title={user.panelBlockReason}>
 				<TbLock className="size-3.5" />
-				<span className="sr-only">{blockReason}</span>
+				<span className="sr-only">{user.panelBlockReason}</span>
 			</span>
 		);
 	}
-	return <input type="checkbox" className="toggle toggle-xs toggle-success" checked={user.panelAccess} onChange={() => onRequestChange(user)} aria-label={`Доступ до панелі для ${user.login}`} />;
+
+	function change(panelAccess: boolean) {
+		const title = panelAccess ? `Користувачу ${user.login} дозволено вхід у панель` : `Користувачу ${user.login} заборонено вхід у панель`;
+		update.mutate({ login: user.login, panelAccess }, { onSuccess: () => notify({ type: 'success', title }) });
+	}
+
+	return <input type="checkbox" className="toggle toggle-xs toggle-success" checked={user.panelAccess} disabled={update.isPending} aria-label={`Доступ до панелі для ${user.login}`} onChange={(event) => change(event.target.checked)} />;
 }
 
-function UserRow({ user, onRequestPanelChange }: { user: ServerUser; onRequestPanelChange: (user: ServerUser) => void }) {
+function UserActions({ user, isSelf }: { user: ServerUser; isSelf: boolean }) {
+	const update = useUpdateUser();
+	const remove = useDeleteUser();
+	const confirm = useConfirm();
+	const notify = useNotify();
+	const isManageable = user.kind !== 'system' && user.uid !== 0;
+
+	async function removeUser(removeHome: boolean) {
+		const message = removeHome
+			? `Обліковий запис ${user.login} і тека ${user.home} будуть видалені назавжди.`
+			: `Обліковий запис ${user.login} буде видалено, тека ${user.home} залишиться.`;
+		if (await confirm({ title: 'Видалити користувача?', message, typeToConfirm: user.login })) {
+			remove.mutate({ login: user.login, removeHome }, { onSuccess: () => notify({ type: 'success', title: `Користувача ${user.login} видалено` }) });
+		}
+	}
+
+	function setLocked(isLocked: boolean) {
+		const title = isLocked ? `Користувача ${user.login} заблоковано` : `Користувача ${user.login} розблоковано`;
+		update.mutate({ login: user.login, isLocked }, { onSuccess: () => notify({ type: 'success', title }) });
+	}
+
+	const items: MenuEntry[] = [
+		{ icon: TbKey, label: 'SSH-ключі', to: `/ssh-keys?user=${encodeURIComponent(user.login)}` },
+	];
+	if (isManageable) {
+		items.push(
+			user.isLocked
+				? { icon: TbLockOpen, label: 'Розблокувати', onSelect: () => setLocked(false) }
+				: { icon: TbLock, label: 'Заблокувати', onSelect: () => setLocked(true), isDisabled: isSelf },
+			null,
+			{ icon: TbTrash, label: 'Видалити', onSelect: () => void removeUser(false), isDanger: true, isDisabled: isSelf },
+			{ icon: TbTrash, label: 'Видалити з текою', onSelect: () => void removeUser(true), isDanger: true, isDisabled: isSelf },
+		);
+	}
+
+	return <ActionsMenu label={`Дії для ${user.login}`} items={items} />;
+}
+
+function UserRow({ user, isSelf }: { user: ServerUser; isSelf: boolean }) {
 	const kind = kindView[user.kind];
-	const canLogin = !user.shell.endsWith('nologin');
+	const canLogin = !/(nologin|false)$/.test(user.shell);
 
 	return (
 		<tr className={`group hover:bg-base-content/5 ${user.isLocked ? 'opacity-50' : ''}`}>
 			<td>
 				<div className="flex items-center gap-3">
 					<div className={`grid place-items-center size-8 shrink-0 rounded-field ${user.kind === 'service' ? 'bg-secondary/15 text-secondary' : 'bg-base-content/10 text-base-content/70'}`}>
-						<UserIcon icon={user.service?.icon ?? kind.icon} className="size-4" />
+						<UserIcon icon={serviceIcon(user)} className="size-4" />
 					</div>
 					<div className="min-w-0">
 						<div className="flex items-center gap-2">
 							<span className="font-mono">{user.login}</span>
 							{user.isLocked && <TbLock className="size-3.5 text-error" title="Обліковий запис заблоковано" />}
+							{isSelf && <span className="badge badge-xs badge-ghost">ви</span>}
 						</div>
 						<div className="text-xs text-base-content/40 tabular-nums">
 							{'UID '}
 							{user.uid}
+							{user.name && user.name !== user.login ? ` · ${user.name}` : ''}
 						</div>
 					</div>
 				</div>
@@ -111,15 +145,15 @@ function UserRow({ user, onRequestPanelChange }: { user: ServerUser; onRequestPa
 				<span className={`badge badge-soft badge-sm ${kind.badge}`}>{kind.label}</span>
 			</td>
 			<td>
-				<PanelAccessCell user={user} onRequestChange={onRequestPanelChange} />
+				<PanelAccessCell user={user} />
 			</td>
 			<td>
 				{user.service
 					? (
-							<span className="flex items-center gap-2 text-sm">
+							<Link to={`/services?q=${encodeURIComponent(user.service.name)}`} className="flex items-center gap-2 text-sm hover:text-primary">
 								<span aria-hidden="true" className={`status ${user.service.isRunning ? 'status-success' : 'bg-base-content/30'}`} />
 								<span className="font-mono">{user.service.name}</span>
-							</span>
+							</Link>
 						)
 					: <span className="text-base-content/30">—</span>}
 			</td>
@@ -135,20 +169,17 @@ function UserRow({ user, onRequestPanelChange }: { user: ServerUser; onRequestPa
 			<td className="text-right">
 				{user.sshKeys > 0
 					? (
-							<span className="inline-flex items-center gap-1 tabular-nums text-base-content/70">
+							<Link to={`/ssh-keys?user=${encodeURIComponent(user.login)}`} className="inline-flex items-center gap-1 tabular-nums text-base-content/70 hover:text-primary">
 								<TbKey className="size-3.5" />
 								{user.sshKeys}
-							</span>
+							</Link>
 						)
 					: <span className="text-base-content/30">—</span>}
 			</td>
-			<td className="text-right tabular-nums text-base-content/70">{user.diskUsage ?? '—'}</td>
-			<td className="text-base-content/60">{user.lastLogin ?? <span className="text-base-content/30">—</span>}</td>
+			<td className="text-base-content/60">{user.lastLogin ? formatDateTime(user.lastLogin) : <span className="text-base-content/30">—</span>}</td>
 			<td>
 				<div className="flex justify-end">
-					<button className="btn btn-ghost btn-xs btn-square" aria-label={`Дії для ${user.login}`} title="Інші дії">
-						<TbDots className="size-4" />
-					</button>
+					<UserActions user={user} isSelf={isSelf} />
 				</div>
 			</td>
 		</tr>
@@ -156,19 +187,46 @@ function UserRow({ user, onRequestPanelChange }: { user: ServerUser; onRequestPa
 }
 
 export default function UsersPage() {
-	const notify = useNotify();
-	const regularUsers = users.filter((user) => user.kind !== 'system');
-	const systemCount = users.length - regularUsers.length;
+	const { data: users = [], isPending, isFetching, isLoadingError, error, refetch } = useUsers();
+	const { data: me } = useCurrentUser();
+	const [filter, setFilter] = useSearchParam<Filter>('filter', 'all', filterValues);
+	const [showSystem, setShowSystem] = useSearchParam<'0' | '1'>('system', '0', ['0', '1']);
+	const [query, setQuery] = useSearchParam<string>('q', '');
 
-	// Design-only until the page sends data (roadmap, stage 4.1): asks for the TOTP code directly.
-	// Then PATCH /api/users/:login gets 403 ELEVATION_REQUIRED and the API client opens the dialog.
-	function requestPanelChange(user: ServerUser) {
-		const action = user.panelAccess ? `Заборонити користувачу ${user.login} вхід у панель` : `Дозволити користувачу ${user.login} вхід у панель`;
-		void requestElevation(action).then((isConfirmed) => {
-			if (isConfirmed) {
-				notify({ type: 'success', title: 'Виконано', message: action });
-			}
-		});
+	const needle = query.trim().toLowerCase();
+	const visible = users.filter((user) => matchesFilter(user, filter)
+		&& (showSystem === '1' || user.kind !== 'system' || user.service?.isRunning === true)
+		&& (needle === '' || [user.login, user.name, ...user.groups, user.service?.name ?? ''].some((text) => text.toLowerCase().includes(needle))));
+	const systemCount = users.filter((user) => user.kind === 'system').length;
+
+	let content: React.ReactNode;
+	if (isLoadingError) {
+		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+	} else if (!isPending && visible.length === 0) {
+		content = <EmptyState icon={TbUsers} title="Нікого не знайдено" description="Змініть фільтр або пошуковий запит." />;
+	} else {
+		content = (
+			<table className="table table-sm table-pin-rows">
+				<thead>
+					<tr className="bg-base-300 text-base-content/50">
+						<th>Користувач</th>
+						<th>Тип</th>
+						<th>Панель</th>
+						<th>Сервіс</th>
+						<th>Групи</th>
+						<th>Домашня тека</th>
+						<th>Оболонка</th>
+						<th className="text-right">SSH</th>
+						<th>Останній вхід</th>
+						<th className="w-12" />
+					</tr>
+				</thead>
+				<tbody>
+					{isPending && <SkeletonRows columns={10} />}
+					{visible.map((user) => <UserRow key={user.login} user={user} isSelf={user.login === me?.login} />)}
+				</tbody>
+			</table>
+		);
 	}
 
 	return (
@@ -176,22 +234,26 @@ export default function UsersPage() {
 			<div className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
 				<div className="flex items-center gap-2 p-2 bg-base-200/60">
 					<div className="join">
-						{kindFilters.map((filter, index) => (
-							<button key={filter.title} className={`btn btn-sm join-item ${index === 0 ? 'btn-primary' : 'btn-neutral'}`} aria-pressed={index === 0}>
-								{filter.title}
+						{kindFilters.map((item) => (
+							<button key={item.value} className={`btn btn-sm join-item ${item.value === filter ? 'btn-primary' : 'btn-neutral'}`} aria-pressed={item.value === filter} onClick={() => setFilter(item.value)}>
+								{item.title}
 							</button>
 						))}
 					</div>
 
 					<label className="label gap-2 ml-2 text-sm text-base-content/70 cursor-pointer">
-						<input type="checkbox" className="toggle toggle-xs" defaultChecked />
+						<input type="checkbox" className="toggle toggle-xs" checked={showSystem === '1'} onChange={(event) => setShowSystem(event.target.checked ? '1' : '0')} />
 						Показувати системних
 					</label>
 
 					<label className="input input-sm w-56 ml-auto bg-base-300">
 						<TbSearch className="size-4 opacity-50" />
-						<input type="search" placeholder="Логін, група або сервіс" />
+						<input type="search" placeholder="Логін, група або сервіс" value={query} onChange={(event) => setQuery(event.target.value)} />
 					</label>
+
+					<button className="btn btn-neutral btn-sm btn-square" aria-label="Оновити" title="Оновити" disabled={isFetching} onClick={() => void refetch()}>
+						<TbRefresh className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+					</button>
 
 					<Link to="/users/new" className="btn btn-primary btn-sm">
 						<TbUserPlus className="size-4" />
@@ -204,32 +266,11 @@ export default function UsersPage() {
 					Увійти в панель можуть лише користувачі з увімкненою колонкою «Панель». root, системні й сервісні облікові записи заборонені завжди. Зміна доступу потребує підтвердження.
 				</div>
 
-				<div className="flex-1 min-h-0 overflow-auto">
-					<table className="table table-sm table-pin-rows">
-						<thead>
-							<tr className="bg-base-300 text-base-content/50">
-								<th>Користувач</th>
-								<th>Тип</th>
-								<th>Панель</th>
-								<th>Сервіс</th>
-								<th>Групи</th>
-								<th>Домашня тека</th>
-								<th>Оболонка</th>
-								<th className="text-right">SSH</th>
-								<th className="text-right">Диск</th>
-								<th>Останній вхід</th>
-								<th className="w-12" />
-							</tr>
-						</thead>
-						<tbody>
-							{users.map((user) => <UserRow key={user.login} user={user} onRequestPanelChange={requestPanelChange} />)}
-						</tbody>
-					</table>
-				</div>
+				<div className="flex-1 min-h-0 overflow-auto">{content}</div>
 
 				<footer className="flex items-center gap-4 px-4 h-8 border-t border-base-content/10 text-xs text-base-content/60">
 					<span>
-						{regularUsers.length}
+						{users.length - systemCount}
 						{' користувачів, '}
 						{systemCount}
 						{' системних'}

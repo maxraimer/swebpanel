@@ -50,6 +50,30 @@ export class LinuxAccounts {
 		return stdout.trim().split(/\s+/).filter(Boolean);
 	}
 
+	// login → its group names (primary first), from one `getent group` call.
+	async groupMap(accounts: LinuxAccount[]): Promise<Map<string, string[]>> {
+		const { stdout } = await this.runner.run('getent', ['group']);
+		const byGid = new Map<number, string>();
+		const members = new Map<string, string[]>();
+		for (const line of stdout.split('\n')) {
+			const [name, , gid, list] = line.split(':');
+			if (!name) {
+				continue;
+			}
+			byGid.set(Number(gid), name);
+			for (const member of (list ?? '').split(',').filter(Boolean)) {
+				members.set(member, [...(members.get(member) ?? []), name]);
+			}
+		}
+		const result = new Map<string, string[]>();
+		for (const account of accounts) {
+			const primary = byGid.get(account.gid);
+			const secondary = (members.get(account.login) ?? []).filter((group) => group !== primary);
+			result.set(account.login, primary === undefined ? secondary : [primary, ...secondary]);
+		}
+		return result;
+	}
+
 	// First UID of regular (human) accounts, from /etc/login.defs; 1000 on Ubuntu.
 	async firstHumanUid(): Promise<number> {
 		if (this.uidMin === null) {

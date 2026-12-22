@@ -37,3 +37,9 @@ export function param(request: Request, name: string): string {
 	}
 	return typeof value === 'string' ? value : '';
 }
+
+// A string field of the raw body, for confirmation texts (the guard runs before validation).
+export function bodyField(request: Request, name: string): string {
+	const value: unknown = (request.body as Record<string, unknown> | undefined)?.[name];
+	return typeof value === 'string' ? value : '';
+}

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import QueryProvider from './api/QueryProvider';
 import { App } from './App.tsx';
+import ConfirmProvider from './components/confirm/ConfirmProvider';
 import ElevationProvider from './components/ElevationProvider';
 import NotificationsProvider from './components/notifications/NotificationsProvider';
 import './index.css';
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
 			<NotificationsProvider>
 				<QueryProvider>
 					<ElevationProvider>
-						<App />
+						<ConfirmProvider>
+							<App />
+						</ConfirmProvider>
 					</ElevationProvider>
 				</QueryProvider>
 			</NotificationsProvider>

@@ -3,4 +3,5 @@ export const queryKeys = {
 	me: ['me'],
 	services: ['services'],
 	settings: ['settings'],
+	users: ['users'],
 };

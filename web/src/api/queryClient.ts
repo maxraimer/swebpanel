@@ -33,7 +33,12 @@ export function createQueryClient(notify: (notification: NotificationInput) => v
 	return new QueryClient({
 		defaultOptions: { queries: { retry: shouldRetry } },
 		mutationCache: new MutationCache({
-			onError: (error) => notifyError(notify, error),
+			// Forms set meta.silent: they show the error under their fields instead.
+			onError: (error, _variables, _context, mutation) => {
+				if (mutation.meta?.silent !== true) {
+					notifyError(notify, error);
+				}
+			},
 		}),
 	});
 }

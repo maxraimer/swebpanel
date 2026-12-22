@@ -6,12 +6,14 @@ import { ApiErrorFilter } from './common/api-error.filter.js';
 import { validateEnv } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { ServicesModule } from './services/services.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
 		AuthModule,
 		ServicesModule,
+		UsersModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],
