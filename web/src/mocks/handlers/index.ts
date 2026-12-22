@@ -5,12 +5,13 @@ import { firewallHandlers } from './firewall';
 import { logsHandlers } from './logs';
 import { settingsHandlers } from './settings';
 import { dashboardHandlers } from './dashboard';
+import { databasesHandlers } from './databases';
 import { jobsHandlers } from './jobs';
 import { projectsHandlers } from './projects';
 import { sshHandlers } from './ssh';
 import { usersHandlers } from './users';
 
-export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers, ...dashboardHandlers, ...jobsHandlers, ...projectsHandlers];
+export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers, ...dashboardHandlers, ...jobsHandlers, ...projectsHandlers, ...databasesHandlers];
 
 interface UnhandledFrame {
 	frame: { protocol: string; data: unknown };

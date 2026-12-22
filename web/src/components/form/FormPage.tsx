@@ -1,20 +1,16 @@
 import { TbArrowLeft } from 'react-icons/tb';
 import { Link } from 'react-router';
-import { requestElevation } from '../../api/elevation';
-import { useNotify } from '../notifications/context';
 
 interface FormPageProps {
 	backTo: string;
 	backLabel: string;
 	title: string;
 	submitLabel: string;
-	// Submits the form (react-hook-form's handleSubmit(...)). Without it the page is design-only
-	// and only shows the TOTP dialog with `confirmAction`.
-	onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void;
+	// Submits the form (react-hook-form's handleSubmit(...)).
+	onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 	isSubmitting?: boolean;
 	// An error that belongs to no field (shown next to the buttons).
 	formError?: string | null;
-	confirmAction?: string;
 	aside?: React.ReactNode;
 	children: React.ReactNode;
 }
@@ -22,25 +18,9 @@ interface FormPageProps {
 // Shared frame for the ".../new" pages: back link, scrollable form, optional preview column
 // and a footer with the actions. Everything created here changes the server with root rights:
 // the request gets 403 ELEVATION_REQUIRED and the API client asks for the TOTP code itself.
-export default function FormPage({ backTo, backLabel, title, submitLabel, onSubmit, isSubmitting = false, formError, confirmAction, aside, children }: FormPageProps) {
-	const notify = useNotify();
-
-	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-		if (onSubmit) {
-			onSubmit(event);
-			return;
-		}
-		event.preventDefault();
-		const action = confirmAction ?? title;
-		void requestElevation(action).then((isConfirmed) => {
-			if (isConfirmed) {
-				notify({ type: 'success', title: 'Виконано', message: action });
-			}
-		});
-	}
-
+export default function FormPage({ backTo, backLabel, title, submitLabel, onSubmit, isSubmitting = false, formError, aside, children }: FormPageProps) {
 	return (
-		<form className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0" noValidate onSubmit={handleSubmit}>
+		<form className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0" noValidate onSubmit={onSubmit}>
 			<div className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
 				<header className="flex items-center gap-3 p-2 bg-base-200/60">
 					<Link to={backTo} className="btn btn-neutral btn-sm btn-square" aria-label={`Назад: ${backLabel}`} title={`Назад: ${backLabel}`}>

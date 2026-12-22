@@ -19,4 +19,5 @@ export const queryKeys = {
 	nginxSite: (file: string) => ['nginx', 'site', file],
 	domains: ['domains'],
 	projectSuggestion: ['projects', 'suggestion'],
+	databases: ['databases'],
 };

@@ -76,4 +76,13 @@ export const migrations: string[] = [
 		created_at TEXT NOT NULL
 	);
 	`,
+	`
+	CREATE TABLE databases (
+		engine TEXT NOT NULL,
+		name TEXT NOT NULL,
+		project TEXT,
+		created_at TEXT NOT NULL,
+		PRIMARY KEY (engine, name)
+	);
+	`,
 ];

@@ -24,6 +24,18 @@ interface MenuPosition {
 
 const itemHeight = 34;
 
+// Under the button, or above it when there is no room below; null when the button is off screen.
+function placeBelow(button: HTMLElement, count: number): MenuPosition | null {
+	const rect = button.getBoundingClientRect();
+	if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
+		return null;
+	}
+	const right = window.innerWidth - rect.right;
+	const height = count * itemHeight + 8;
+	const opensUp = rect.bottom + height > window.innerHeight;
+	return opensUp ? { bottom: window.innerHeight - rect.top + 4, right } : { top: rect.bottom + 4, right };
+}
+
 // The "⋯" menu of a table row. Rendered in a portal with fixed positioning, so the scrollable
 // table cannot clip it; opens upwards when there is no room below.
 export default function ActionsMenu({ label, items, revealOnHover = false }: { label: string; items: MenuEntry[]; revealOnHover?: boolean }) {
@@ -48,31 +60,37 @@ export default function ActionsMenu({ label, items, revealOnHover = false }: { l
 				buttonRef.current?.focus();
 			}
 		}
+		// Scrolling (also the browser's own, when it brings the focused button into view) moves
+		// the menu with its button; it closes once the button leaves the screen.
+		function follow() {
+			if (buttonRef.current) {
+				setPosition(placeBelow(buttonRef.current, items.length));
+			}
+		}
 		document.addEventListener('mousedown', close);
-		document.addEventListener('scroll', close, true);
+		document.addEventListener('scroll', follow, true);
 		document.addEventListener('keydown', closeOnEscape);
 		return () => {
 			document.removeEventListener('mousedown', close);
-			document.removeEventListener('scroll', close, true);
+			document.removeEventListener('scroll', follow, true);
 			document.removeEventListener('keydown', closeOnEscape);
 		};
-	}, [position]);
+	}, [position, items.length]);
 
 	// Keyboard users land on the first item when the menu opens.
+	const isOpen = position !== null;
 	useEffect(() => {
-		menuRef.current?.querySelector<HTMLElement>('a, button:not(:disabled)')?.focus();
-	}, [position]);
+		if (isOpen) {
+			menuRef.current?.querySelector<HTMLElement>('a, button:not(:disabled)')?.focus();
+		}
+	}, [isOpen]);
 
 	function toggle() {
 		if (position || !buttonRef.current) {
 			setPosition(null);
 			return;
 		}
-		const rect = buttonRef.current.getBoundingClientRect();
-		const right = window.innerWidth - rect.right;
-		const height = items.length * itemHeight + 8;
-		const opensUp = rect.bottom + height > window.innerHeight;
-		setPosition(opensUp ? { bottom: window.innerHeight - rect.top + 4, right } : { top: rect.bottom + 4, right });
+		setPosition(placeBelow(buttonRef.current, items.length));
 	}
 
 	function select(action: MenuAction) {

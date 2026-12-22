@@ -69,6 +69,8 @@ export function renderUnit(options: { name: string; kind: ProjectKind; directory
 		`WorkingDirectory=${workingDirectory(options.kind, options.directory)}`,
 		`Environment=PORT=${options.port}`,
 		`Environment=HOME=${options.directory}`,
+		// Settings the panel adds later (DATABASE_URL from «Бази даних»); the - allows the file to be missing.
+		`EnvironmentFile=-${options.directory}/.env`,
 	);
 	if (options.kind === 'node') {
 		lines.push('Environment=NODE_ENV=production');
