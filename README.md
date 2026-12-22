@@ -6,6 +6,7 @@ Self-hosted web panel for managing a server.
 | --------- | ----------------- |
 | `server/` | NestJS 12, Vitest |
 | `web/`    | React 19, Vite 8  |
+| `packages/shared/` | Zod schemas shared by server and web |
 
 ## Requirements
 
@@ -17,8 +18,11 @@ Self-hosted web panel for managing a server.
 ```bash
 pnpm install
 cp server/.env.example server/.env
+cp web/.env.example web/.env.local
 pnpm dev
 ```
+
+With `VITE_API_MOCKS=true` in `web/.env.local`, the web app answers `/api` requests itself (MSW, see `web/src/mocks/`), so the pages work without a backend. Open the panel on `localhost`: the mock service worker does not run on plain-HTTP hostnames.
 
 Web UI: http://localhost:5173 (requests to `/api` are proxied to the server on `127.0.0.1:3000`).
 

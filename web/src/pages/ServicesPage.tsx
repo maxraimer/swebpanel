@@ -1,6 +1,8 @@
-import { TbDots, TbPlayerPlay, TbPlayerStop, TbRefresh, TbRotateClockwise, TbSearch } from 'react-icons/tb';
+import { TbDots, TbPlayerPlay, TbPlayerStop, TbRefresh, TbRotateClockwise, TbSearch, TbServerCog } from 'react-icons/tb';
 import type { Service, ServiceState } from 'swebpanel-shared';
-import { useServices } from '../api/services';
+import { useRestartService, useServices } from '../api/services';
+import { useNotify } from '../components/notifications/context';
+import EmptyState from '../components/states/EmptyState';
 import ErrorState from '../components/states/ErrorState';
 import SkeletonRows from '../components/states/SkeletonRows';
 import { formatSince } from '../utils/format';
@@ -24,8 +26,16 @@ function formatMemory(bytes: number): string {
 	return bytes >= 1_000_000_000 ? `${(bytes / 1_000_000_000).toFixed(1)} ГБ` : `${Math.round(bytes / 1_000_000)} МБ`;
 }
 
+// Each row has its own mutation, so several services can restart at once, each with its own spinner.
 function ServiceActions({ service }: { service: Service }) {
+	const notify = useNotify();
+	const restart = useRestartService();
 	const isRunning = service.state === 'running';
+
+	function handleRestart() {
+		restart.mutate(service.name, { onSuccess: () => notify({ type: 'success', title: `Сервіс ${service.name} перезапущено` }) });
+	}
+
 	const toggleTitle = isRunning ? 'Зупинити' : 'Запустити';
 	const ToggleIcon = isRunning ? TbPlayerStop : TbPlayerPlay;
 
@@ -34,12 +44,29 @@ function ServiceActions({ service }: { service: Service }) {
 			<button className="btn btn-neutral btn-xs btn-square" aria-label={`${toggleTitle} ${service.name}`} title={toggleTitle}>
 				<ToggleIcon className="size-3.5" />
 			</button>
-			<button className="btn btn-neutral btn-xs btn-square" aria-label={`Перезапустити ${service.name}`} title="Перезапустити">
-				<TbRotateClockwise className="size-3.5" />
+			<button className="btn btn-neutral btn-xs btn-square" aria-label={`Перезапустити ${service.name}`} title="Перезапустити" disabled={restart.isPending} onClick={handleRestart}>
+				{restart.isPending ? <span className="loading loading-spinner loading-xs" /> : <TbRotateClockwise className="size-3.5" />}
 			</button>
 			<button className="btn btn-ghost btn-xs btn-square" aria-label={`Інші дії для ${service.name}`} title="Інші дії">
 				<TbDots className="size-3.5" />
 			</button>
+		</div>
+	);
+}
+
+function FailedAlert({ failed }: { failed: Service[] }) {
+	const first = failed.at(0);
+	if (!first) {
+		return null;
+	}
+	const text = failed.length > 1
+		? <>Сервіси з помилкою: <span className="font-mono">{failed.map((service) => service.name).join(', ')}</span>.</>
+		: <><span className="font-mono">{first.name}</span>{` впав${first.since ? ` ${formatSince(first.since)} тому` : ''}.`}</>;
+
+	return (
+		<div role="alert" className="alert alert-error alert-soft rounded-none py-2 text-sm">
+			<span>{text}</span>
+			<button className="btn btn-xs btn-error btn-soft">Переглянути журнал</button>
 		</div>
 	);
 }
@@ -76,9 +103,40 @@ function ServiceRow({ service }: { service: Service }) {
 }
 
 export default function ServicesPage() {
-	const { data: services = [], isPending, error, refetch } = useServices();
+	const { data: services = [], isPending, isFetching, isLoadingError, isRefetchError, error, refetch, dataUpdatedAt } = useServices();
 	const filters = getFilters(services);
-	const failedCount = services.filter((service) => service.state === 'failed').length;
+	const failed = services.filter((service) => service.state === 'failed');
+	const updatedAt = dataUpdatedAt ? `Оновлено о ${new Date(dataUpdatedAt).toLocaleTimeString('uk-UA')}` : '';
+
+	// The list itself: an error only when there is nothing to show (a failed background refresh
+	// keeps the old rows and is reported in the footer), then "empty", then the table.
+	let content: React.ReactNode;
+	if (isLoadingError) {
+		content = <ErrorState message={error?.message} onRetry={() => void refetch()} />;
+	} else if (!isPending && services.length === 0) {
+		content = <EmptyState icon={TbServerCog} title="Сервісів не знайдено" description="systemd не повернув жодного сервісу." />;
+	} else {
+		content = (
+			<table className="table table-sm table-pin-rows">
+				<thead>
+					<tr className="bg-base-300 text-base-content/50">
+						<th>Сервіс</th>
+						<th>Стан</th>
+						<th>Автозапуск</th>
+						<th>Працює</th>
+						<th className="text-right">PID</th>
+						<th className="text-right">CPU</th>
+						<th className="text-right">Пам'ять</th>
+						<th className="w-28" />
+					</tr>
+				</thead>
+				<tbody>
+					{isPending && <SkeletonRows columns={8} />}
+					{services.map((service) => <ServiceRow key={service.name} service={service} />)}
+				</tbody>
+			</table>
+		);
+	}
 
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0">
@@ -98,55 +156,23 @@ export default function ServicesPage() {
 						<input type="search" placeholder="Пошук сервісу" />
 					</label>
 
-					<button className="btn btn-neutral btn-sm btn-square" aria-label="Оновити" title="Оновити">
-						<TbRefresh className="size-4" />
+					<button className="btn btn-neutral btn-sm btn-square" aria-label="Оновити" title="Оновити" disabled={isFetching} onClick={() => void refetch()}>
+						<TbRefresh className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
 					</button>
 				</div>
 
-				{failedCount > 0 && (
-					<div role="alert" className="alert alert-error alert-soft rounded-none py-2 text-sm">
-						<span>
-							<span className="font-mono">example-api</span>
-							{' '}
-							впав 12 хв тому з кодом виходу 1.
-						</span>
-						<button className="btn btn-xs btn-error btn-soft">Переглянути журнал</button>
-					</div>
-				)}
+				<FailedAlert failed={failed} />
 
-				<div className="flex-1 min-h-0 overflow-auto">
-					{error
-						? <ErrorState message={error.message} onRetry={() => void refetch()} />
-						: (
-								<table className="table table-sm table-pin-rows">
-									<thead>
-										<tr className="bg-base-300 text-base-content/50">
-											<th>Сервіс</th>
-											<th>Стан</th>
-											<th>Автозапуск</th>
-											<th>Працює</th>
-											<th className="text-right">PID</th>
-											<th className="text-right">CPU</th>
-											<th className="text-right">Пам'ять</th>
-											<th className="w-28" />
-										</tr>
-									</thead>
-									<tbody>
-										{isPending && <SkeletonRows columns={8} />}
-										{services.map((service) => <ServiceRow key={service.name} service={service} />)}
-									</tbody>
-								</table>
-							)}
-				</div>
+				<div className="flex-1 min-h-0 overflow-auto">{content}</div>
 
 				<footer className="flex items-center gap-4 px-4 h-8 border-t border-base-content/10 text-xs text-base-content/60">
 					<span>{services.length} сервісів</span>
 					<span className="flex items-center gap-2">
 						<span aria-hidden="true" className="status status-error" />
-						{failedCount} з помилкою
+						{failed.length} з помилкою
 					</span>
 					<span className="ml-auto">systemd 255</span>
-					<span>Оновлено щойно</span>
+					{isRefetchError ? <span className="text-error">Не вдалося оновити</span> : <span>{updatedAt}</span>}
 				</footer>
 			</div>
 		</div>

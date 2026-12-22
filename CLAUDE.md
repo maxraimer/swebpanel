@@ -4,7 +4,8 @@ Self-hosted web panel for managing a server. pnpm workspace:
 
 - `server/` — NestJS 12 API (ESM, Vitest). All routes live under `/api`.
 - `web/` — React 19 + Vite 8 SPA, React Router, styled with Tailwind CSS 4 + daisyUI 5 (CSS-first config in `web/src/index.css`, no `tailwind.config.js`). Single custom dark theme `swebpanel` defined in `index.css` (built-in daisyUI themes are off). Use daisyUI components and semantic colors (`bg-base-100`, `text-base-content`, `btn-primary`), not raw palette colors or `dark:` variants. Dev server proxies `/api` to `127.0.0.1:3000`.
-- `docs/roadmap-frontend.md` — plan for the frontend data layer (API contract, client, TanStack Query, MSW, auth, pages). Current status: UI/UX of all pages is done with mock data; the data layer starts at stage 1.
+- `packages/shared/` — Zod schemas and inferred types shared by `server` and `web` (API contract, error format). Built to `dist/` with `tsc`: `pnpm dev` builds it first and then watches; after changing it outside `pnpm dev`, run `pnpm --filter swebpanel-shared build`. Relative imports end in `.js`.
+- `docs/roadmap-frontend.md` — plan for the frontend data layer (API contract, client, TanStack Query, MSW, auth, pages). Current status: stage 1 is done on the Services page (data from MSW, restart with 2FA); other pages still use mock arrays.
 
 ## Commands (from repo root)
 
@@ -32,10 +33,17 @@ Self-hosted web panel for managing a server. pnpm workspace:
 - A "project" is anything hosted on the server (site, app, game server such as CS2/Minecraft, Docker stack). Each project has its own Linux user, directory (`/var/www/<name>` or `/srv/<name>`), systemd service and ports from a per-type range (games 27000–27099, web apps 4000–4999, internal 3000–3999).
 - Target OS: Ubuntu 26.04 LTS (also keep 24.04 working). It ships `sudo-rs` and Rust coreutils, so read system state from `/proc`, `/sys`, `systemctl show --property`, D-Bus, `getent` — never parse human-readable command output.
 
+## Web data layer
+
+- `web/src/api/client.ts` — `apiGet(path, schema)` / `apiPost(path, body)`. It parses every answer with the shared schema and turns errors into `ApiError` (server error format), `NetworkError` or `InvalidResponseError`, all with user-facing Ukrainian messages. On `401` it goes to `/login?next=…`; on `403 ELEVATION_REQUIRED` it opens the TOTP dialog (`requestElevation()` in `api/elevation.ts`) and repeats the request once. Pages never handle either.
+- One file per section in `web/src/api/` (`services.ts`): request functions plus TanStack Query hooks (`useServices`, `useRestartService`). Query keys live in `api/keys.ts`; mutations invalidate them on success.
+- `api/queryClient.ts`: queries retry only 5xx and network errors (twice); mutations never retry. Every failed mutation becomes an error notification globally, so pages only show success.
+- `web/src/mocks/` — MSW 3 handlers, on when `web/.env.local` has `VITE_API_MOCKS=true` (dev only, never in the build). Answer in the shared error format via `mocks/apiError.ts`; privileged handlers call `requireElevation()` first. TOTP code `000000` is wrong, any other is accepted. The service worker needs `localhost` or HTTPS.
+
 ## Web structure and UI conventions
 
 - `web/src/pages/<section>/` — a section's list page, its `New…Page.tsx` and section-only components; pages without subpages are still in `pages/` root. `components/` holds only shared pieces.
-- Creating things is a separate page at `/<section>/new` built on `components/form/FormPage` (+ `FormSection`, `FormField`, `PreviewCard`), never a modal. The only modal is `ElevationDialog`.
+- Creating things is a separate page at `/<section>/new` built on `components/form/FormPage` (+ `FormSection`, `FormField`, `PreviewCard`), never a modal. The only modal is `ElevationDialog`, rendered once by `ElevationProvider`.
 - Shared states: `components/states/` (`SkeletonRows` inside `<tbody>`, `SkeletonCards`, `EmptyState`, `ErrorState`). Notifications: `useNotify()` from `components/notifications/context` (queue, max 3 visible, the rest pile up on top).
 - `/ui-kit` (not in the sidebar) shows all shared states and components.
 - Every list page has the same frame: outer card → inner `rounded-box` with a toolbar row (`bg-base-200/60`), content, and a status footer (`h-8`, `text-xs`). Pages inside `MainLayout` never use `w-screen`/`h-screen`; they fill the space with `h-full`.

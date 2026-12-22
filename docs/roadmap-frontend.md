@@ -24,11 +24,11 @@
 
 ### 1.1 Спільний контракт: `packages/shared`
 
-- [ ] Новий пакет у workspace (`pnpm-workspace.yaml`), підключений до `server` і `web`
-- [ ] Zod-схеми сутностей: `Service`, `Project`, `FirewallRule`, `ServerUser`, `SshKey`, `Domain`, `Database`, `Backup`, `LogEntry`, `FileEntry`
-- [ ] Zod-схеми тіл запитів: `CreateProjectRequest`, `CreateFirewallRuleRequest` тощо (з полів сторінок `/new`)
-- [ ] Типи TypeScript виводяться зі схем (`z.infer`), окремих `interface` у сторінках більше немає
-- [ ] Єдиний формат помилки API (див. нижче)
+- [x] Новий пакет у workspace (`pnpm-workspace.yaml`), підключений до `server` і `web`
+- [ ] Zod-схеми сутностей: ~~`Service`~~, `Project`, `FirewallRule`, `ServerUser`, `SshKey`, `Domain`, `Database`, `Backup`, `LogEntry`, `FileEntry` — решта додаються разом зі своїми сторінками на етапі 3
+- [ ] Zod-схеми тіл запитів: ~~`ElevateRequest`~~, `CreateProjectRequest`, `CreateFirewallRuleRequest` тощо (з полів сторінок `/new`) — разом із формами на етапі 4.2
+- [ ] Типи TypeScript виводяться зі схем (`z.infer`), окремих `interface` у сторінках більше немає (зроблено для «Сервісів»)
+- [x] Єдиний формат помилки API (див. нижче)
 
 На бекенді NestJS 12 валідує запити цими ж схемами (`@Body({ schema })`), тож фронт і бек не розійдуться.
 
@@ -43,34 +43,37 @@
 | 401 | `UNAUTHENTICATED` | перехід на `/login`, після входу — назад на ту ж сторінку |
 | 403 | `ELEVATION_REQUIRED` | відкрити вікно з кодом 2FA, після підтвердження повторити запит |
 | 403 | `FORBIDDEN` | сповіщення «Недостатньо прав» |
+| 404 | `NOT_FOUND` | сповіщення з `message` (об'єкт уже видалено тощо) |
 | 409 | `CONFLICT` | сповіщення з `message` (порт зайнятий, такий користувач є тощо) |
 | 422 | `VALIDATION_FAILED` | помилки під полями форми (`details: { field: message }`) |
 | 5xx | `INTERNAL` | `ErrorState` на сторінці або сповіщення для дій |
 
+Відповідь не в цьому форматі (сторінка nginx 502, стандартний 404 NestJS) клієнт перетворює на `INTERNAL` з текстом «Сервер відповів помилкою N». Немає відповіді взагалі — `NetworkError` («Немає з'єднання з сервером» / «Сервер не відповів вчасно»), дані не збігаються зі схемою — `InvalidResponseError`.
+
 ### 1.2 API-клієнт: `web/src/api/`
 
-- [ ] `client.ts`: обгортка над `fetch` — базовий `/api`, JSON, `credentials: 'include'`, таймаут, розбір формату помилки в `ApiError`
-- [ ] Обробка `401` → `/login?next=<поточна адреса>`
-- [ ] Обробка `403 ELEVATION_REQUIRED` → відкрити `ElevationDialog`, дочекатися коду, `POST /api/auth/elevate`, повторити початковий запит. Сторінки про це не знають
-- [ ] Один глобальний `ElevationDialog` (поруч із `NotificationsProvider`), який відкриває клієнт. Прибрати локальні діалоги з `FormPage` і сторінок: зараз вони питають код ще до запиту
-- [ ] Функції по розділах: `api/services.ts`, `api/firewall.ts`, … (повертають типи з `packages/shared`)
+- [x] `client.ts`: обгортка над `fetch` — базовий `/api`, JSON, таймаут, розбір формату помилки в `ApiError` (`credentials` не потрібні: панель і API на одній адресі)
+- [x] Обробка `401` → `/login?next=<поточна адреса>` (сама сторінка входу читатиме `next` на етапі 2)
+- [x] Обробка `403 ELEVATION_REQUIRED` → відкрити `ElevationDialog`, дочекатися коду, `POST /api/auth/elevate`, повторити початковий запит. Сторінки про це не знають
+- [x] Один глобальний `ElevationDialog` (`ElevationProvider`), який відкриває клієнт через `requestElevation()`; одночасні запити чекають на одне вікно. `FormPage`, «Користувачі» й `/ui-kit` поки викликають `requestElevation()` самі, доки не надсилають справжніх запитів
+- [x] Функції по розділах: `api/services.ts`, `api/auth.ts`, … (повертають типи з `packages/shared`)
 
 ### 1.3 Завантаження даних: TanStack Query
 
-- [ ] `@tanstack/react-query`, `QueryClientProvider` у `main.tsx` (поруч із `NotificationsProvider`)
-- [ ] Хуки по розділах: `useServices()`, `useRestartService()` тощо
-- [ ] Ключі запитів в одному місці (`api/keys.ts`), щоб інвалідація після дій була передбачуваною
-- [ ] Помилки мутацій → `useNotify()` автоматично (глобальний `onError` у `MutationCache`)
-- [ ] Devtools TanStack Query лише в режимі розробки
+- [x] `@tanstack/react-query`, `QueryProvider` у `main.tsx` (усередині `NotificationsProvider`)
+- [x] Хуки по розділах: `useServices()`, `useRestartService()` тощо
+- [x] Ключі запитів в одному місці (`api/keys.ts`), щоб інвалідація після дій була передбачуваною
+- [x] Помилки мутацій → `useNotify()` автоматично (глобальний `onError` у `MutationCache`). Запити повторюються лише при 5xx і збоях мережі, до 2 разів; мутації — ніколи
+- [x] Devtools TanStack Query лише в режимі розробки
 
 ### 1.4 Імітація сервера: MSW
 
-- [ ] `msw` у `web/`, обробники в `web/src/mocks/handlers/` по розділах
-- [ ] Дані-заглушки переносяться зі сторінок в обробники
-- [ ] Вмикається змінною `VITE_API_MOCKS=true`; без неї запити йдуть на справжній бекенд
-- [ ] Затримки й помилки в обробниках, щоб бачити скелетони й `ErrorState`
+- [x] `msw` у `web/` (версія 3, плагін `msw/vite`, без `public/mockServiceWorker.js`), обробники в `web/src/mocks/handlers/` по розділах
+- [ ] Дані-заглушки переносяться зі сторінок в обробники (зроблено для «Сервісів», решта — на етапі 3)
+- [x] Вмикається змінною `VITE_API_MOCKS=true` у `web/.env.local`; без неї запити йдуть на справжній бекенд. Service worker працює лише на `localhost` або HTTPS
+- [x] Затримки й помилки в обробниках, щоб бачити скелетони й `ErrorState`. Код 2FA `000000` — невірний, будь-який інший приймається на 15 хв
 
-**Готово, коли** (на прикладі сторінки «Сервіси»):
+**Готово, коли** (на прикладі сторінки «Сервіси») — ✅ виконано:
 - `/services` бере дані через `useServices()` з MSW;
 - під час завантаження показує `SkeletonRows`, при помилці — `ErrorState` з повтором, при порожньому списку — `EmptyState`;
 - «Перезапустити» відповідає `403 ELEVATION_REQUIRED`, після коду дія повторюється і показується сповіщення «Виконано»;
