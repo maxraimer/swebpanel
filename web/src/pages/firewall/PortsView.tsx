@@ -1,38 +1,13 @@
-import { TbAlertTriangle } from 'react-icons/tb';
+import { TbAlertTriangle, TbPlugConnected } from 'react-icons/tb';
 import { Link } from 'react-router';
+import type { Exposure, PortEntry } from 'swebpanel-shared';
+import { usePorts } from '../../api/firewall';
+import EmptyState from '../../components/states/EmptyState';
+import ErrorState from '../../components/states/ErrorState';
+import SkeletonRows from '../../components/states/SkeletonRows';
 
-// Static mock data: the page is design-only for now, there is no backend connection yet.
-// One row per listening socket (ss -tulpn) or port reserved by a project, joined with
+// One row per listening socket (from /proc/net) or port opened for a project, joined with
 // the firewall rules, so it is visible who uses a port and whether it is reachable.
-type Exposure = 'open' | 'restricted' | 'local' | 'blocked' | 'idle';
-
-interface PortEntry {
-	port: number;
-	protocol: 'tcp' | 'udp';
-	address: string;
-	process?: { name: string; pid: number };
-	project?: string;
-	user: string;
-	exposure: Exposure;
-	note?: string;
-}
-
-const ports: PortEntry[] = [
-	{ port: 22, protocol: 'tcp', address: '0.0.0.0', process: { name: 'sshd', pid: 812 }, user: 'root', exposure: 'open', note: 'з обмеженням спроб' },
-	{ port: 80, protocol: 'tcp', address: '0.0.0.0', process: { name: 'nginx', pid: 1042 }, project: 'усі сайти', user: 'www-data', exposure: 'open' },
-	{ port: 443, protocol: 'tcp', address: '0.0.0.0', process: { name: 'nginx', pid: 1042 }, project: 'усі сайти', user: 'www-data', exposure: 'open' },
-	{ port: 443, protocol: 'udp', address: '0.0.0.0', process: { name: 'nginx', pid: 1042 }, project: 'усі сайти', user: 'www-data', exposure: 'open' },
-	{ port: 3000, protocol: 'tcp', address: '127.0.0.1', process: { name: 'node', pid: 2210 }, project: 'swebpanel', user: 'root', exposure: 'local' },
-	{ port: 3001, protocol: 'tcp', address: '127.0.0.1', process: { name: 'docker-proxy', pid: 1388 }, project: 'monitoring', user: 'root', exposure: 'local' },
-	{ port: 4000, protocol: 'tcp', address: '127.0.0.1', project: 'example-api', user: 'deploy', exposure: 'local', note: 'процес не запущений' },
-	{ port: 5432, protocol: 'tcp', address: '10.0.0.5', process: { name: 'postgres', pid: 1108 }, user: 'postgres', exposure: 'restricted', note: 'лише 10.0.0.0/24' },
-	{ port: 6379, protocol: 'tcp', address: '127.0.0.1', process: { name: 'redis-server', pid: 1131 }, user: 'redis', exposure: 'local' },
-	{ port: 25565, protocol: 'tcp', address: '0.0.0.0', project: 'minecraft', user: 'minecraft', exposure: 'idle' },
-	{ port: 27015, protocol: 'udp', address: '0.0.0.0', process: { name: 'cs2', pid: 20488 }, project: 'cs2', user: 'cs2', exposure: 'open', note: 'ігровий трафік' },
-	{ port: 27015, protocol: 'tcp', address: '0.0.0.0', process: { name: 'cs2', pid: 20488 }, project: 'cs2', user: 'cs2', exposure: 'open', note: 'RCON' },
-	{ port: 27020, protocol: 'udp', address: '0.0.0.0', process: { name: 'cs2', pid: 20488 }, project: 'cs2', user: 'cs2', exposure: 'blocked', note: 'SourceTV' },
-];
-
 const exposureView: Record<Exposure, { label: string; badge: string; hint: string }> = {
 	open: { label: 'Відкрито', badge: 'badge-success', hint: 'Доступний з інтернету' },
 	restricted: { label: 'Обмежено', badge: 'badge-info', hint: 'Доступний лише з дозволених адрес' },
@@ -40,12 +15,6 @@ const exposureView: Record<Exposure, { label: string; badge: string; hint: strin
 	blocked: { label: 'Закрито файрволом', badge: 'badge-warning', hint: 'Процес слухає всі інтерфейси, але файрвол не пускає трафік' },
 	idle: { label: 'Ніхто не слухає', badge: 'badge-warning', hint: 'Правило файрвола відкрите, але процес не запущений' },
 };
-
-const ranges = [
-	{ title: 'Ігрові сервери', from: 27000, to: 27099, used: 3, next: 27030 },
-	{ title: 'Веб-застосунки', from: 4000, to: 4999, used: 1, next: 4001 },
-	{ title: 'Внутрішні сервіси', from: 3000, to: 3999, used: 2, next: 3002 },
-];
 
 function PortRow({ entry }: { entry: PortEntry }) {
 	const exposure = exposureView[entry.exposure];
@@ -68,7 +37,7 @@ function PortRow({ entry }: { entry: PortEntry }) {
 			</td>
 			<td>
 				{entry.project
-					? <Link to="/projects" className="text-sm hover:text-primary">{entry.project}</Link>
+					? <Link to={`/projects?q=${encodeURIComponent(entry.project)}`} className="text-sm hover:text-primary">{entry.project}</Link>
 					: <span className="text-base-content/30">—</span>}
 			</td>
 			<td className="font-mono text-xs text-base-content/70">{entry.user}</td>
@@ -80,7 +49,16 @@ function PortRow({ entry }: { entry: PortEntry }) {
 	);
 }
 
-export function PortsTable() {
+export function PortsTable({ query }: { query: string }) {
+	const { data, isPending, isLoadingError, error, refetch } = usePorts();
+	if (isLoadingError) {
+		return <ErrorState message={error.message} onRetry={() => void refetch()} />;
+	}
+	const ports = (data?.ports ?? []).filter((entry) => query === '' || [String(entry.port), entry.process?.name ?? '', entry.project ?? '', entry.user].some((text) => text.toLowerCase().includes(query)));
+	if (!isPending && ports.length === 0) {
+		return <EmptyState icon={TbPlugConnected} title="Нічого не знайдено" />;
+	}
+
 	return (
 		<table className="table table-sm table-pin-rows">
 			<thead>
@@ -96,20 +74,23 @@ export function PortsTable() {
 				</tr>
 			</thead>
 			<tbody>
-				{ports.map((entry) => <PortRow key={`${entry.port}/${entry.protocol}`} entry={entry} />)}
+				{isPending && <SkeletonRows columns={8} />}
+				{ports.map((entry) => <PortRow key={`${entry.port}/${entry.protocol}/${entry.address}`} entry={entry} />)}
 			</tbody>
 		</table>
 	);
 }
 
 export function PortRanges() {
+	const { data } = usePorts();
+	const ports = data?.ports ?? [];
+	const ranges = data?.ranges ?? [];
 	const warnings = ports.filter((entry) => entry.exposure === 'blocked' || entry.exposure === 'idle');
 
 	return (
 		<aside className="hidden xl:flex flex-col gap-3 w-80 shrink-0 p-4 border-l border-base-content/10" aria-label="Діапазони портів">
 			<div className="flex items-center justify-between">
 				<span className="text-sm font-semibold">Діапазони портів</span>
-				<button className="btn btn-ghost btn-xs">Змінити</button>
 			</div>
 			<p className="text-xs text-base-content/50">Новим проектам порт видається автоматично з діапазону їхнього типу.</p>
 
@@ -130,7 +111,7 @@ export function PortRanges() {
 							{range.used}
 						</span>
 						<span>
-							{'Наступний вільний '}
+							{range.next === null ? 'Вільних немає' : 'Наступний вільний '}
 							<span className="font-mono text-base-content/70">{range.next}</span>
 						</span>
 					</div>
@@ -151,6 +132,8 @@ export function PortRanges() {
 }
 
 export function PortsSummary() {
+	const { data } = usePorts();
+	const ports = data?.ports ?? [];
 	const external = ports.filter((entry) => entry.exposure === 'open' || entry.exposure === 'restricted').length;
 	const local = ports.filter((entry) => entry.exposure === 'local').length;
 

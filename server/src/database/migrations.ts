@@ -54,4 +54,15 @@ export const migrations: string[] = [
 		finished_at TEXT
 	);
 	`,
+	`
+	CREATE TABLE firewall_disabled (
+		id TEXT PRIMARY KEY,
+		rule TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	);
+	CREATE TABLE firewall_projects (
+		id TEXT PRIMARY KEY,
+		project TEXT NOT NULL
+	);
+	`,
 ];

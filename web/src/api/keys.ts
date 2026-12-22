@@ -6,4 +6,8 @@ export const queryKeys = {
 	users: ['users'],
 	sshKeys: ['ssh-keys'],
 	sshConfig: ['ssh-config'],
+	firewall: ['firewall'],
+	ports: ['ports'],
+	banned: ['banned'],
+	projects: ['projects'],
 };
