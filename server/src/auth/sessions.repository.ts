@@ -110,6 +110,10 @@ export class SessionsRepository {
 		this.database.run('DELETE FROM sessions WHERE token_hash = ?', id);
 	}
 
+	exists(id: string): boolean {
+		return this.database.get('SELECT 1 FROM sessions WHERE token_hash = ? AND expires_at > ?', id, new Date().toISOString()) !== undefined;
+	}
+
 	deleteForLogin(login: string) {
 		this.database.run('DELETE FROM sessions WHERE login = ?', login);
 	}

@@ -11,3 +11,4 @@ export * from './common.js';
 export * from './user.js';
 export * from './ssh.js';
 export * from './firewall.js';
+export * from './logs.js';

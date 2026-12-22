@@ -7,6 +7,7 @@ import { validateEnv } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { ServicesModule } from './services/services.module.js';
 import { FirewallModule } from './firewall/firewall.module.js';
+import { LogsModule } from './logs/logs.module.js';
 import { SshModule } from './ssh/ssh.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -18,6 +19,7 @@ import { UsersModule } from './users/users.module.js';
 		UsersModule,
 		SshModule,
 		FirewallModule,
+		LogsModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],

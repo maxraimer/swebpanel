@@ -10,4 +10,6 @@ export const queryKeys = {
 	ports: ['ports'],
 	banned: ['banned'],
 	projects: ['projects'],
+	logs: ['logs'],
+	logSources: ['log-sources'],
 };
