@@ -4,6 +4,7 @@ export const apiErrorCodeSchema = z.enum([
 	'UNAUTHENTICATED',
 	'ELEVATION_REQUIRED',
 	'FORBIDDEN',
+	'NOT_FOUND',
 	'CONFLICT',
 	'VALIDATION_FAILED',
 	'INTERNAL',

@@ -1,5 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import type { Service } from 'swebpanel-shared';
+import { apiError } from '../apiError';
+import { requireElevation } from './auth';
 
 function minutesAgo(minutes: number): string {
 	return new Date(Date.now() - minutes * 60_000).toISOString();
@@ -24,5 +26,27 @@ export const servicesHandlers = [
 	http.get('/api/services', async () => {
 		await delay(800);
 		return HttpResponse.json(services);
+	}),
+
+	http.post('/api/services/:name/restart', async ({ params }) => {
+		const name = String(params.name);
+		const denied = requireElevation(`Перезапустити сервіс ${name}`);
+		if (denied) {
+			return denied;
+		}
+
+		await delay(800);
+
+		const service = services.find((item) => item.name === name);
+		if (!service) {
+			return apiError(404, 'NOT_FOUND', `Сервіс ${name} не знайдено`);
+		}
+		service.state = 'running';
+		service.since = minutesAgo(0);
+		service.pid = 30_000 + Math.floor(Math.random() * 10_000);
+		service.cpu = 0;
+		service.memory = 24_000_000;
+
+		return new HttpResponse(null, { status: 204 });
 	}),
 ];

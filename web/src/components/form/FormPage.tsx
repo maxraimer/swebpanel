@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { TbArrowLeft } from 'react-icons/tb';
 import { Link } from 'react-router';
-import ElevationDialog from '../ElevationDialog';
+import { requestElevation } from '../../api/elevation';
+import { useNotify } from '../notifications/context';
 
 interface FormPageProps {
 	backTo: string;
@@ -15,10 +15,20 @@ interface FormPageProps {
 }
 
 // Shared frame for the ".../new" pages: back link, scrollable form, optional preview column
-// and a footer with the actions. Submitting asks for a TOTP code: everything created here
-// changes the server with root rights.
+// and a footer with the actions. Everything created here changes the server with root rights,
+// so the server asks for a TOTP code.
 export default function FormPage({ backTo, backLabel, title, submitLabel, confirmAction, aside, children }: FormPageProps) {
-	const [pendingAction, setPendingAction] = useState<string | null>(null);
+	const notify = useNotify();
+
+	// Design-only until the forms send data (roadmap, stage 4.2): asks for the code directly.
+	// Then the request itself gets 403 ELEVATION_REQUIRED and the API client opens the dialog.
+	function handleSubmit() {
+		void requestElevation(confirmAction).then((isConfirmed) => {
+			if (isConfirmed) {
+				notify({ type: 'success', title: 'Виконано', message: confirmAction });
+			}
+		});
+	}
 
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0">
@@ -43,11 +53,9 @@ export default function FormPage({ backTo, backLabel, title, submitLabel, confir
 				<footer className="flex items-center justify-end gap-2 px-4 py-2 border-t border-base-content/10">
 					<span className="mr-auto text-xs text-base-content/50">Зміна виконується з правами root і потребує коду 2FA</span>
 					<Link to={backTo} className="btn btn-ghost btn-sm">Скасувати</Link>
-					<button className="btn btn-primary btn-sm" onClick={() => setPendingAction(confirmAction)}>{submitLabel}</button>
+					<button className="btn btn-primary btn-sm" onClick={handleSubmit}>{submitLabel}</button>
 				</footer>
 			</div>
-
-			<ElevationDialog action={pendingAction} onClose={() => setPendingAction(null)} />
 		</div>
 	);
 }

@@ -7,7 +7,7 @@
 		"node": ">=26"
 	},
 	"scripts": {
-		"dev": "pnpm -r --parallel dev",
+		"dev": "pnpm --filter swebpanel-shared build && pnpm -r --parallel dev",
 		"build": "pnpm -r build",
 		"lint": "eslint .",
 		"test": "pnpm -r test",

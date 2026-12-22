@@ -1,41 +1,56 @@
 import { useState } from 'react';
 import { TbShieldLock } from 'react-icons/tb';
-import { useNotify } from './notifications/context';
+import { ApiError } from '../api/ApiError';
+import { elevate } from '../api/auth';
 import TotpInput from './TotpInput';
 
 interface ElevationDialogProps {
+	// What is being confirmed; null keeps the dialog closed.
 	action: string | null;
-	onClose: () => void;
+	onConfirm: () => void;
+	onCancel: () => void;
 }
 
 // Asked before privileged actions (step-up authentication): the user enters the current
-// TOTP code from their authenticator app. After that the panel does not ask again for the
-// configured period. Design-only for now: nothing is verified yet.
-export default function ElevationDialog({ action, onClose }: ElevationDialogProps) {
+// TOTP code from their authenticator app, and the server does not ask again for a while.
+// Rendered once, by ElevationProvider; the API client opens it on 403 ELEVATION_REQUIRED.
+export default function ElevationDialog({ action, onConfirm, onCancel }: ElevationDialogProps) {
 	if (action === null) {
 		return null;
 	}
 	// A new key per action resets the entered code and the error every time the dialog opens.
-	return <ElevationDialogContent key={action} action={action} onClose={onClose} />;
+	return <ElevationDialogContent key={action} action={action} onConfirm={onConfirm} onCancel={onCancel} />;
 }
 
-function ElevationDialogContent({ action, onClose }: { action: string; onClose: () => void }) {
-	const notify = useNotify();
+function errorText(error: unknown): string {
+	if (error instanceof ApiError) {
+		// A wrong code comes as 422 VALIDATION_FAILED with the reason in details.code.
+		return error.details?.code ?? error.message;
+	}
+	return error instanceof Error ? error.message : 'Не вдалося перевірити код';
+}
+
+function ElevationDialogContent({ action, onConfirm, onCancel }: { action: string; onConfirm: () => void; onCancel: () => void }) {
 	const [code, setCode] = useState('');
 	const [isComplete, setIsComplete] = useState(false);
+	const [isChecking, setIsChecking] = useState(false);
 	const [attempt, setAttempt] = useState(0);
-	const [hasError, setHasError] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
-	// Mock: there is no backend yet. "000000" plays the wrong-code case, any other code succeeds.
-	function confirm(enteredCode: string) {
-		if (enteredCode === '000000') {
-			setHasError(true);
-			setIsComplete(false);
-			setAttempt((value) => value + 1);
+	async function confirm(enteredCode: string) {
+		if (isChecking) {
 			return;
 		}
-		notify({ type: 'success', title: 'Виконано', message: action });
-		onClose();
+		setIsChecking(true);
+		try {
+			await elevate(enteredCode);
+			onConfirm();
+		} catch (caught) {
+			setError(errorText(caught));
+			setIsComplete(false);
+			setIsChecking(false);
+			setAttempt((value) => value + 1);
+		}
 	}
 
 	function handleChange(value: string, complete: boolean) {
@@ -58,18 +73,21 @@ function ElevationDialogContent({ action, onClose }: { action: string; onClose: 
 
 				<div className="flex flex-col items-center gap-2 mt-6">
 					<span className="text-sm">Код із застосунку-автентифікатора</span>
-					<TotpInput key={attempt} autoFocus hasError={hasError} onChange={handleChange} onComplete={confirm} />
-					<span className={`text-xs ${hasError ? 'text-error' : 'invisible'}`} aria-live="assertive">Невірний код. Спробуйте ще раз</span>
+					<TotpInput key={attempt} autoFocus hasError={error !== null} onChange={handleChange} onComplete={(value) => void confirm(value)} />
+					<span className={`text-xs ${error === null ? 'invisible' : 'text-error'}`} aria-live="assertive">{error ?? 'Невірний код'}</span>
 				</div>
 
 				<p className="mt-2 text-xs text-center text-base-content/50">Протягом 15 хвилин повторно питати не будемо. Немає доступу до телефону — використайте резервний код.</p>
 
 				<div className="modal-action">
-					<button className="btn btn-ghost btn-sm" onClick={onClose}>Скасувати</button>
-					<button className="btn btn-warning btn-sm" disabled={!isComplete} onClick={() => confirm(code)}>Підтвердити</button>
+					<button className="btn btn-ghost btn-sm" onClick={onCancel}>Скасувати</button>
+					<button className="btn btn-warning btn-sm" disabled={!isComplete || isChecking} onClick={() => void confirm(code)}>
+						{isChecking && <span className="loading loading-spinner loading-xs" />}
+						Підтвердити
+					</button>
 				</div>
 			</div>
-			<button className="modal-backdrop" aria-label="Закрити" onClick={onClose} />
+			<button className="modal-backdrop" aria-label="Закрити" onClick={onCancel} />
 		</div>
 	);
 }

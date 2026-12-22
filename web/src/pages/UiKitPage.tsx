@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TbPlus, TbServerCog, TbShieldLock } from 'react-icons/tb';
 import { Link } from 'react-router';
-import ElevationDialog from '../components/ElevationDialog';
+import { requestElevation } from '../api/elevation';
 import { useNotify, type NotificationType } from '../components/notifications/context';
 import EmptyState from '../components/states/EmptyState';
 import ErrorState from '../components/states/ErrorState';
@@ -73,7 +73,15 @@ function ListPreview({ state }: { state: ListState }) {
 export default function UiKitPage() {
 	const notify = useNotify();
 	const [listState, setListState] = useState<ListState>('loading');
-	const [dialogAction, setDialogAction] = useState<string | null>(null);
+
+	function openElevationDialog() {
+		const action = 'Перезапустити сервіс nginx';
+		void requestElevation(action).then((isConfirmed) => {
+			if (isConfirmed) {
+				notify({ type: 'success', title: 'Виконано', message: action });
+			}
+		});
+	}
 
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box min-h-full border p-6 flex flex-col gap-8">
@@ -112,8 +120,8 @@ export default function UiKitPage() {
 						<TotpInput hasError />
 					</div>
 					<div className="flex flex-col gap-2">
-						<span className="text-xs text-base-content/50">Вікно підтвердження (код 000000 імітує помилку)</span>
-						<button className="btn btn-warning btn-sm self-start" onClick={() => setDialogAction('Перезапустити сервіс nginx')}>
+						<span className="text-xs text-base-content/50">Вікно підтвердження (з імітацією API код 000000 невірний)</span>
+						<button className="btn btn-warning btn-sm self-start" onClick={openElevationDialog}>
 							<TbShieldLock className="size-4" />
 							Відкрити вікно
 						</button>
@@ -128,8 +136,6 @@ export default function UiKitPage() {
 					))}
 				</div>
 			</Section>
-
-			<ElevationDialog action={dialogAction} onClose={() => setDialogAction(null)} />
 		</div>
 	);
 }

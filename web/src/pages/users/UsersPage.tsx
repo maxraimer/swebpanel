@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import { TbBrandMinecraft, TbCrown, TbDeviceGamepad2, TbDots, TbInfoCircle, TbKey, TbLock, TbSearch, TbServerCog, TbUser, TbUserPlus } from 'react-icons/tb';
-import ElevationDialog from '../../components/ElevationDialog';
 import { Link } from 'react-router';
+import { requestElevation } from '../../api/elevation';
+import { useNotify } from '../../components/notifications/context';
 
 // Static mock data: the page is design-only for now, there is no backend connection yet.
 // These are Linux accounts on the server (/etc/passwd). Panel sign-in also uses them,
@@ -156,12 +156,19 @@ function UserRow({ user, onRequestPanelChange }: { user: ServerUser; onRequestPa
 }
 
 export default function UsersPage() {
-	const [pendingAction, setPendingAction] = useState<string | null>(null);
+	const notify = useNotify();
 	const regularUsers = users.filter((user) => user.kind !== 'system');
 	const systemCount = users.length - regularUsers.length;
 
+	// Design-only until the page sends data (roadmap, stage 4.1): asks for the TOTP code directly.
+	// Then PATCH /api/users/:login gets 403 ELEVATION_REQUIRED and the API client opens the dialog.
 	function requestPanelChange(user: ServerUser) {
-		setPendingAction(user.panelAccess ? `Заборонити користувачу ${user.login} вхід у панель` : `Дозволити користувачу ${user.login} вхід у панель`);
+		const action = user.panelAccess ? `Заборонити користувачу ${user.login} вхід у панель` : `Дозволити користувачу ${user.login} вхід у панель`;
+		void requestElevation(action).then((isConfirmed) => {
+			if (isConfirmed) {
+				notify({ type: 'success', title: 'Виконано', message: action });
+			}
+		});
 	}
 
 	return (
@@ -237,8 +244,6 @@ export default function UsersPage() {
 					</span>
 				</footer>
 			</div>
-
-			<ElevationDialog action={pendingAction} onClose={() => setPendingAction(null)} />
 		</div>
 	);
 }
