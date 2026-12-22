@@ -21,7 +21,9 @@ import NewFirewallRulePage from './pages/firewall/NewFirewallRulePage';
 import SshKeysPage from './pages/ssh-keys/SshKeysPage';
 import NewSshKeyPage from './pages/ssh-keys/NewSshKeyPage';
 import BackupsPage from './pages/BackupsPage';
-import SettingsPage from './pages/SettingsPage';
+import SettingsPage from './pages/settings/SettingsPage';
+import ReplaceTotpPage from './pages/settings/ReplaceTotpPage';
+import RecoveryCodesPage from './pages/settings/RecoveryCodesPage';
 import UsersPage from './pages/users/UsersPage';
 import NewUserPage from './pages/users/NewUserPage';
 import UiKitPage from './pages/UiKitPage';
@@ -50,6 +52,8 @@ export function App() {
 				<Route path="/ssh-keys/new" element={<NewSshKeyPage />} />
 				<Route path="/backups" element={<BackupsPage />} />
 				<Route path="/settings" element={<SettingsPage />} />
+				<Route path="/settings/totp" element={<ReplaceTotpPage />} />
+				<Route path="/settings/recovery-codes" element={<RecoveryCodesPage />} />
 				<Route path="/users" element={<UsersPage />} />
 				<Route path="/users/new" element={<NewUserPage />} />
 				<Route path="/ui-kit" element={<UiKitPage />} />

@@ -36,7 +36,10 @@ export const currentUserSchema = z.object({
 	login: z.string(),
 	name: z.string(),
 	elevatedUntil: z.iso.datetime().nullable(),
-	elevationMinutes: z.int().positive(),
+	// 0 — every privileged action asks for a code.
+	elevationMinutes: z.int().nonnegative(),
+	// Shown in the browser tab title.
+	serverName: z.string(),
 });
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>;

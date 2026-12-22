@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { useCurrentUser } from '../api/auth';
 import Sidebar from '../components/sidebar/Sidebar';
@@ -6,7 +7,13 @@ import ErrorState from '../components/states/ErrorState';
 // Every page inside needs a session: without one the API client sends the browser to /login,
 // so nothing of the panel is shown before the server has confirmed who is signed in.
 export default function MainLayout() {
-	const { isPending, isError, error, refetch } = useCurrentUser();
+	const { data: user, isPending, isError, error, refetch } = useCurrentUser();
+
+	useEffect(() => {
+		if (user) {
+			document.title = `${user.serverName} · swebpanel`;
+		}
+	}, [user]);
 
 	if (isPending) {
 		return (

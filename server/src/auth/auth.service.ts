@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AuditService } from '../audit/audit.service.js';
+import { NotifierService } from '../notifications/notifier.service.js';
 import type { CurrentUser, LoginResponse, TotpSetupResponse } from 'swebpanel-shared';
 import { unauthenticated, validationFailed } from '../common/api-exception.js';
 import type { Env } from '../config/env.js';
@@ -38,6 +40,8 @@ export class AuthService implements OnModuleInit {
 		private readonly settings: SettingsStore,
 		private readonly limiter: LoginLimiter,
 		private readonly config: ConfigService<Env, true>,
+		private readonly audit: AuditService,
+		private readonly notifier: NotifierService,
 	) {}
 
 	onModuleInit() {
@@ -100,6 +104,11 @@ export class AuthService implements OnModuleInit {
 		this.sessions.delete(session.id);
 		const minutes = this.settings.get();
 		const { token, session: active } = this.sessions.create(session.login, 'active', minutes.sessionMinutes * 60_000, client.ip, client.userAgent);
+		const isNewIp = !this.audit.hasSignedInFrom(session.login, client.ip);
+		this.audit.recordSignIn(session.login, client.ip);
+		if (isNewIp) {
+			void this.notifier.notify({ event: 'new-ip-login', title: `Вхід у панель з нового IP ${client.ip}`, message: `Користувач ${session.login}, браузер: ${client.userAgent || 'невідомий'}` }, `ip:${session.login}:${client.ip}`, 0);
+		}
 		// The sign-in code counts as a confirmation too: no second code right after signing in.
 		if (minutes.elevationMinutes > 0) {
 			this.sessions.update(active.id, { elevatedUntil: new Date(Date.now() + minutes.elevationMinutes * 60_000).toISOString() });
@@ -151,6 +160,7 @@ export class AuthService implements OnModuleInit {
 			name: account?.name || session.login,
 			elevatedUntil: until,
 			elevationMinutes: this.settings.get().elevationMinutes,
+			serverName: this.settings.get().serverName,
 		};
 	}
 

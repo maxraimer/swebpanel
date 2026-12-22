@@ -31,6 +31,10 @@ const programs = [
 	'runuser',
 	'git',
 	'apt-get',
+	'timedatectl',
+	'sendmail',
+	'docker',
+	'pg_restore',
 ] as const;
 
 export type Program = typeof programs[number];

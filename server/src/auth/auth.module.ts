@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { SettingsStoreModule } from '../settings/settings-store.module.js';
@@ -14,7 +15,7 @@ import { PanelUsersRepository } from './panel-users.repository.js';
 import { SessionsRepository } from './sessions.repository.js';
 
 @Module({
-	imports: [DatabaseModule, SettingsStoreModule, SystemModule, AuditModule],
+	imports: [DatabaseModule, SettingsStoreModule, SystemModule, AuditModule, NotificationsModule],
 	controllers: [AuthController],
 	providers: [
 		AuthService,

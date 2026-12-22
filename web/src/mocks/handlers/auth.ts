@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import { elevateRequestSchema, loginRequestSchema, totpRequestSchema } from 'swebpanel-shared';
 import type { CurrentUser, LoginResponse, TotpSetupResponse } from 'swebpanel-shared';
+import { mockSettings } from './settings';
 import { apiError } from '../apiError';
 import { readJson } from '../readJson';
 
@@ -104,6 +105,7 @@ export const authHandlers = [
 			name: session.login === 'maxim' ? 'Maksym' : session.login,
 			elevatedUntil: session.elevatedUntil > Date.now() ? new Date(session.elevatedUntil).toISOString() : null,
 			elevationMinutes,
+			serverName: mockSettings.serverName,
 		};
 		return HttpResponse.json(user);
 	}),
