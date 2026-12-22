@@ -1,3 +1,9 @@
+import { z } from 'zod';
+
+// Built-in Zod messages (wrong type, too short, …) in Ukrainian, on the server and in the browser.
+z.config(z.locales.uk());
+
 export * from './service.js';
 export * from './api-error.js';
 export * from './auth.js';
+export * from './settings.js';

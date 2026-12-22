@@ -1,11 +1,39 @@
+import { useEffect, useState } from 'react';
 import { TbLock, TbLockOpen } from 'react-icons/tb';
+import { useCurrentUser, useDropElevation } from '../../api/auth';
 
-// Shows that privileged actions are currently confirmed (step-up window is open) and lets
-// the user end it early. Static for now: the timer is mock data.
+function formatLeft(ms: number): string {
+	const seconds = Math.max(0, Math.ceil(ms / 1000));
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+// While privileged actions are confirmed (step-up window), shows how long is left and lets
+// the user end it early. Hidden when nothing is confirmed.
 export default function SidebarElevation({ isCollapsed }: { isCollapsed: boolean }) {
+	const { data: user } = useCurrentUser();
+	const drop = useDropElevation();
+	const [now, setNow] = useState(() => Date.now());
+	const until = user?.elevatedUntil ? new Date(user.elevatedUntil).getTime() : 0;
+	const isActive = until > now;
+
+	useEffect(() => {
+		if (until <= Date.now()) {
+			return;
+		}
+		const timer = setInterval(() => setNow(Date.now()), 1000);
+		return () => clearInterval(timer);
+	}, [until]);
+
+	if (!isActive) {
+		return null;
+	}
+
+	const left = formatLeft(until - now);
+	const label = `Дії підтверджено ще ${left}. Натисніть, щоб завершити`;
+
 	if (isCollapsed) {
 		return (
-			<button className="btn btn-ghost btn-sm btn-square text-success" aria-label="Дії підтверджено ще 12:41. Завершити" title="Дії підтверджено ще 12:41. Натисніть, щоб завершити">
+			<button className="btn btn-ghost btn-sm btn-square text-success" aria-label={label} title={label} disabled={drop.isPending} onClick={() => drop.mutate()}>
 				<TbLockOpen className="size-4" />
 			</button>
 		);
@@ -16,9 +44,9 @@ export default function SidebarElevation({ isCollapsed }: { isCollapsed: boolean
 			<TbLockOpen className="size-4 shrink-0" />
 			<span className="flex-1 min-w-0 truncate">
 				{'Підтверджено ще '}
-				<span className="tabular-nums">12:41</span>
+				<span className="tabular-nums">{left}</span>
 			</span>
-			<button className="btn btn-ghost btn-xs btn-square text-success" aria-label="Завершити підтверджений режим" title="Завершити зараз">
+			<button className="btn btn-ghost btn-xs btn-square text-success" aria-label="Завершити підтверджений режим" title="Завершити зараз" disabled={drop.isPending} onClick={() => drop.mutate()}>
 				<TbLock className="size-3.5" />
 			</button>
 		</div>

@@ -27,6 +27,8 @@ function goToSignIn() {
 	if (window.location.pathname === '/login') {
 		return;
 	}
+	// The sign-in page says why the user is there.
+	sessionStorage.setItem('session-expired', '1');
 	const next = window.location.pathname + window.location.search;
 	window.location.assign(`/login?next=${encodeURIComponent(next)}`);
 }
@@ -63,16 +65,45 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
 	}
 }
 
-export async function apiGet<T>(path: string, schema: Schema<T>): Promise<T> {
-	const response = await request('GET', path);
+async function parse<T>(method: string, path: string, response: Response, schema: Schema<T>): Promise<T> {
 	try {
 		return schema.parse(await response.json());
 	} catch (error) {
-		console.error(`GET /api${path}: the answer does not match the schema`, error);
+		console.error(`${method} /api${path}: the answer does not match the schema`, error);
 		throw new InvalidResponseError(error);
 	}
 }
 
-export async function apiPost(path: string, body?: unknown): Promise<void> {
-	await request('POST', path, body);
+export async function apiGet<T>(path: string, schema: Schema<T>): Promise<T> {
+	return parse('GET', path, await request('GET', path), schema);
+}
+
+type Method = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+// An action. Without a schema the answer body is ignored (204 No Content).
+export function apiSend(method: Method, path: string, body?: unknown): Promise<void>;
+export function apiSend<T>(method: Method, path: string, body: unknown, schema: Schema<T>): Promise<T>;
+export async function apiSend<T>(method: Method, path: string, body?: unknown, schema?: Schema<T>): Promise<T | void> {
+	const response = await request(method, path, body);
+	if (schema !== undefined) {
+		return parse(method, path, response, schema);
+	}
+}
+
+export function apiPost(path: string, body?: unknown): Promise<void>;
+export function apiPost<T>(path: string, body: unknown, schema: Schema<T>): Promise<T>;
+export function apiPost<T>(path: string, body?: unknown, schema?: Schema<T>): Promise<T | void> {
+	return schema === undefined ? apiSend('POST', path, body) : apiSend('POST', path, body, schema);
+}
+
+export function apiPut(path: string, body: unknown) {
+	return apiSend('PUT', path, body);
+}
+
+export function apiPatch(path: string, body: unknown) {
+	return apiSend('PATCH', path, body);
+}
+
+export function apiDelete(path: string, body?: unknown) {
+	return apiSend('DELETE', path, body);
 }

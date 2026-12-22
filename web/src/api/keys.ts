@@ -1,3 +1,6 @@
+// Every query key in one place, so actions invalidate exactly what they change.
 export const queryKeys = {
+	me: ['me'],
 	services: ['services'],
+	settings: ['settings'],
 };

@@ -7,6 +7,7 @@ export const apiErrorCodeSchema = z.enum([
 	'NOT_FOUND',
 	'CONFLICT',
 	'VALIDATION_FAILED',
+	'RATE_LIMITED',
 	'INTERNAL',
 ]);
 

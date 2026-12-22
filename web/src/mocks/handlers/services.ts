@@ -1,7 +1,9 @@
 import { delay, http, HttpResponse } from 'msw';
-import type { Service } from 'swebpanel-shared';
+import { serviceActionSchema, updateServiceRequestSchema } from 'swebpanel-shared';
+import type { Service, ServiceAction } from 'swebpanel-shared';
 import { apiError } from '../apiError';
-import { requireElevation } from './auth';
+import { readJson } from '../readJson';
+import { requireElevation, requireSession } from './auth';
 
 function minutesAgo(minutes: number): string {
 	return new Date(Date.now() - minutes * 60_000).toISOString();
@@ -22,31 +24,66 @@ const services: Service[] = [
 	{ name: 'mysql', description: 'MySQL Community Server', state: 'stopped', isEnabled: false },
 ];
 
+const verbs: Record<ServiceAction, string> = { start: 'Запустити', stop: 'Зупинити', restart: 'Перезапустити' };
+
+function find(name: string) {
+	return services.find((item) => item.name === name);
+}
+
 export const servicesHandlers = [
 	http.get('/api/services', async () => {
 		await delay(800);
-		return HttpResponse.json(services);
+		return requireSession() ?? HttpResponse.json(services);
 	}),
 
-	http.post('/api/services/:name/restart', async ({ params }) => {
+	http.post('/api/services/:name/:action', async ({ params }) => {
 		const name = String(params.name);
-		const denied = requireElevation(`Перезапустити сервіс ${name}`);
+		const action = serviceActionSchema.safeParse(params.action);
+		if (!action.success) {
+			return apiError(404, 'NOT_FOUND', 'Не знайдено');
+		}
+		const denied = requireElevation(`${verbs[action.data]} сервіс ${name}`);
 		if (denied) {
 			return denied;
 		}
-
 		await delay(800);
 
-		const service = services.find((item) => item.name === name);
+		const service = find(name);
 		if (!service) {
 			return apiError(404, 'NOT_FOUND', `Сервіс ${name} не знайдено`);
 		}
-		service.state = 'running';
-		service.since = minutesAgo(0);
-		service.pid = 30_000 + Math.floor(Math.random() * 10_000);
-		service.cpu = 0;
-		service.memory = 24_000_000;
+		if (action.data === 'stop') {
+			service.state = 'stopped';
+			service.since = minutesAgo(0);
+			service.pid = undefined;
+			service.cpu = undefined;
+			service.memory = undefined;
+		} else {
+			service.state = 'running';
+			service.since = minutesAgo(0);
+			service.pid = 30_000 + Math.floor(Math.random() * 10_000);
+			service.cpu = 0;
+			service.memory = 24_000_000;
+		}
+		return new HttpResponse(null, { status: 204 });
+	}),
 
+	http.patch('/api/services/:name', async ({ params, request }) => {
+		const name = String(params.name);
+		const denied = requireElevation(`Змінити автозапуск сервісу ${name}`);
+		if (denied) {
+			return denied;
+		}
+		await delay(500);
+		const service = find(name);
+		const body = updateServiceRequestSchema.safeParse(await readJson(request));
+		if (!service) {
+			return apiError(404, 'NOT_FOUND', `Сервіс ${name} не знайдено`);
+		}
+		if (!body.success) {
+			return apiError(422, 'VALIDATION_FAILED', 'Перевірте введені дані');
+		}
+		service.isEnabled = body.data.isEnabled;
 		return new HttpResponse(null, { status: 204 });
 	}),
 ];

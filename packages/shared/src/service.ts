@@ -15,3 +15,13 @@ export const serviceSchema = z.object({
 
 export type Service = z.infer<typeof serviceSchema>;
 export type ServiceState = z.infer<typeof serviceStateSchema>;
+
+// PATCH /api/services/:name
+export const updateServiceRequestSchema = z.object({
+	isEnabled: z.boolean(),
+});
+
+export type UpdateServiceRequest = z.infer<typeof updateServiceRequestSchema>;
+
+export const serviceActionSchema = z.enum(['start', 'stop', 'restart']);
+export type ServiceAction = z.infer<typeof serviceActionSchema>;

@@ -4,6 +4,7 @@ import { TbArchive, TbBox, TbDatabase, TbFolder, TbHome, TbKey, TbLogs, TbRouter
 import SidebarDivider from './SidebarDivider';
 import SidebarCollapseButton from './SidebarCollapseButton';
 import SidebarElevation from './SidebarElevation';
+import SidebarUser from './SidebarUser';
 
 export default function Sidebar() {
 	const [isCollapsed, setIsCollapsed] = useState<boolean>(() => localStorage.getItem('sidebar-collapsed') === 'true');
@@ -38,7 +39,8 @@ export default function Sidebar() {
 
 			<div className="flex flex-col gap-2 pt-2">
 				<SidebarElevation isCollapsed={isCollapsed} />
-				<div className="flex justify-end">
+				<div className={`flex gap-2 ${isCollapsed ? 'flex-col items-center' : 'items-center'}`}>
+					<SidebarUser isCollapsed={isCollapsed} />
 					<SidebarCollapseButton isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
 				</div>
 			</div>

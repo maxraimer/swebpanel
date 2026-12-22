@@ -20,11 +20,11 @@ createRoot(document.getElementById('root')!).render(
 	<StrictMode>
 		<BrowserRouter>
 			<NotificationsProvider>
-				<ElevationProvider>
-					<QueryProvider>
+				<QueryProvider>
+					<ElevationProvider>
 						<App />
-					</QueryProvider>
-				</ElevationProvider>
+					</ElevationProvider>
+				</QueryProvider>
 			</NotificationsProvider>
 		</BrowserRouter>
 	</StrictMode>,

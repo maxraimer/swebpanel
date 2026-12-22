@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { TbShieldLock } from 'react-icons/tb';
 import { ApiError } from '../api/ApiError';
-import { elevate } from '../api/auth';
+import { elevate, useCurrentUser } from '../api/auth';
+import { queryKeys } from '../api/keys';
 import TotpInput from './TotpInput';
 
 interface ElevationDialogProps {
@@ -36,6 +38,9 @@ function ElevationDialogContent({ action, onConfirm, onCancel }: { action: strin
 	const [isChecking, setIsChecking] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	const [error, setError] = useState<string | null>(null);
+	const queryClient = useQueryClient();
+	const minutes = useCurrentUser().data?.elevationMinutes ?? 15;
+	const hint = minutes === 0 ? 'Код питатимемо перед кожною такою дією.' : `Протягом ${minutes} хвилин повторно питати не будемо.`;
 
 	async function confirm(enteredCode: string) {
 		if (isChecking) {
@@ -44,6 +49,8 @@ function ElevationDialogContent({ action, onConfirm, onCancel }: { action: strin
 		setIsChecking(true);
 		try {
 			await elevate(enteredCode);
+			// The sidebar shows how long the confirmation lasts.
+			void queryClient.invalidateQueries({ queryKey: queryKeys.me });
 			onConfirm();
 		} catch (caught) {
 			setError(errorText(caught));
@@ -77,7 +84,7 @@ function ElevationDialogContent({ action, onConfirm, onCancel }: { action: strin
 					<span className={`text-xs ${error === null ? 'invisible' : 'text-error'}`} aria-live="assertive">{error ?? 'Невірний код'}</span>
 				</div>
 
-				<p className="mt-2 text-xs text-center text-base-content/50">Протягом 15 хвилин повторно питати не будемо. Немає доступу до телефону — використайте резервний код.</p>
+				<p className="mt-2 text-xs text-center text-base-content/50">{hint}</p>
 
 				<div className="modal-action">
 					<button className="btn btn-ghost btn-sm" onClick={onCancel}>Скасувати</button>
