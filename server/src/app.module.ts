@@ -15,6 +15,7 @@ import { NginxModule } from './nginx/nginx.module.js';
 import { DomainsModule } from './domains/domains.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { DatabasesModule } from './databases/databases.module.js';
+import { BackupsModule } from './backups/backups.module.js';
 import { SshModule } from './ssh/ssh.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module.js';
 		DomainsModule,
 		ProjectsModule,
 		DatabasesModule,
+		BackupsModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],

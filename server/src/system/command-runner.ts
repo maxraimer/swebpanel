@@ -23,6 +23,7 @@ const programs = [
 	'mysqldump',
 	'psql',
 	'pg_dump',
+	'pg_dumpall',
 	'pg_lsclusters',
 	'tar',
 	'sshd',

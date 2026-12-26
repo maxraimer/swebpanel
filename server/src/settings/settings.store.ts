@@ -13,7 +13,7 @@ export const defaultSettings: Settings = {
 	telegramEnabled: false,
 	telegramBotToken: '',
 	telegramChatId: '',
-	notifyEvents: ['service-failed', 'ssl-expiring', 'disk-full'],
+	notifyEvents: ['service-failed', 'ssl-expiring', 'disk-full', 'backup-failed'],
 	autoSecurityUpdates: true,
 };
 

@@ -20,4 +20,5 @@ export const queryKeys = {
 	domains: ['domains'],
 	projectSuggestion: ['projects', 'suggestion'],
 	databases: ['databases'],
+	backups: ['backups'],
 };

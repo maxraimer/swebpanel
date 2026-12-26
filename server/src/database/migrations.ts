@@ -85,4 +85,19 @@ export const migrations: string[] = [
 		PRIMARY KEY (engine, name)
 	);
 	`,
+	`
+	-- The placeholder table from the first migration was never used: replaced by this one.
+	DROP TABLE IF EXISTS backups;
+	CREATE TABLE backups (
+		id TEXT PRIMARY KEY,
+		started_at TEXT NOT NULL,
+		finished_at TEXT,
+		size INTEGER,
+		includes_files INTEGER NOT NULL,
+		includes_databases INTEGER NOT NULL,
+		is_scheduled INTEGER NOT NULL,
+		state TEXT NOT NULL,
+		error TEXT
+	);
+	`,
 ];

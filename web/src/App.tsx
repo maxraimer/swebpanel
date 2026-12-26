@@ -20,7 +20,8 @@ import FirewallPage from './pages/firewall/FirewallPage';
 import NewFirewallRulePage from './pages/firewall/NewFirewallRulePage';
 import SshKeysPage from './pages/ssh-keys/SshKeysPage';
 import NewSshKeyPage from './pages/ssh-keys/NewSshKeyPage';
-import BackupsPage from './pages/BackupsPage';
+import BackupSchedulePage from './pages/backups/BackupSchedulePage';
+import BackupsPage from './pages/backups/BackupsPage';
 import SettingsPage from './pages/settings/SettingsPage';
 import ReplaceTotpPage from './pages/settings/ReplaceTotpPage';
 import RecoveryCodesPage from './pages/settings/RecoveryCodesPage';
@@ -52,6 +53,7 @@ export function App() {
 				<Route path="/ssh-keys" element={<SshKeysPage />} />
 				<Route path="/ssh-keys/new" element={<NewSshKeyPage />} />
 				<Route path="/backups" element={<BackupsPage />} />
+				<Route path="/backups/schedule" element={<BackupSchedulePage />} />
 				<Route path="/jobs/:id" element={<JobPage />} />
 				<Route path="/settings" element={<SettingsPage />} />
 				<Route path="/settings/totp" element={<ReplaceTotpPage />} />

@@ -33,6 +33,7 @@ const events: { id: NotificationEvent; title: string }[] = [
 	{ id: 'ssl-expiring', title: 'SSL закінчується (за 14 днів)' },
 	{ id: 'disk-full', title: 'Диск заповнений понад 90%' },
 	{ id: 'new-ip-login', title: 'Вхід у панель з нового IP' },
+	{ id: 'backup-failed', title: 'Резервна копія не вдалася' },
 ];
 
 function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {

@@ -5,7 +5,8 @@ import { useNotify } from '../components/notifications/context';
 import { createQueryClient } from './queryClient';
 
 // TanStack Query for the whole app. Lives inside NotificationsProvider: failed actions become notifications.
-// The devtools button is rendered in development only (the package swaps it for nothing in production).
+// The devtools button (cache inspector) shows only with VITE_QUERY_DEVTOOLS=true in development;
+// the package swaps it for nothing in production anyway.
 export default function QueryProvider({ children }: { children: React.ReactNode }) {
 	const notify = useNotify();
 	const [queryClient] = useState(() => createQueryClient(notify));
@@ -13,7 +14,7 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
 	return (
 		<QueryClientProvider client={queryClient}>
 			{children}
-			<ReactQueryDevtools buttonPosition="bottom-left" />
+			{import.meta.env.VITE_QUERY_DEVTOOLS === 'true' && <ReactQueryDevtools buttonPosition="bottom-right" />}
 		</QueryClientProvider>
 	);
 }

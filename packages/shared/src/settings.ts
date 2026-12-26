@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const notificationEventSchema = z.enum(['service-failed', 'ssl-expiring', 'disk-full', 'new-ip-login']);
+export const notificationEventSchema = z.enum(['service-failed', 'ssl-expiring', 'disk-full', 'new-ip-login', 'backup-failed']);
 
 const ipOrCidr = z.string().trim().regex(/^(\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?|[0-9a-fA-F:]+(\/\d{1,3})?)$/, 'Невірна IP-адреса або мережа');
 
