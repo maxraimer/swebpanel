@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { createWriteStream, existsSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import { chmod, mkdir, readdir, rm, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Injectable, Logger } from '@nestjs/common';
@@ -56,6 +56,29 @@ function toFile(child: ChildProcess, path: string): Promise<void> {
 				reject(new Error(stderr.trim() || `код виходу ${code}`));
 			}
 		});
+	});
+}
+
+// The other way round: a file goes to the process's stdin. The dump is read by the panel (root),
+// so the program can run as another user (postgres) that may not open the backup folder itself.
+function fromFile(child: ChildProcess, path: string): Promise<void> {
+	return new Promise((resolve, reject) => {
+		let stderr = '';
+		child.stderr?.on('data', (chunk: Buffer) => {
+			stderr = (stderr + chunk.toString()).slice(-2000);
+		});
+		child.stdout?.resume();
+		child.on('error', reject);
+		child.on('close', (code) => {
+			if (code === 0) {
+				resolve();
+			} else {
+				reject(new Error(stderr.trim() || `код виходу ${code}`));
+			}
+		});
+		if (child.stdin) {
+			createReadStream(path).on('error', reject).pipe(child.stdin);
+		}
 	});
 }
 
@@ -232,24 +255,21 @@ export class BackupsService implements OnModuleInit, OnModuleDestroy {
 				title: 'Розпакувати дампи',
 				skip: () => row.includes_databases === 0,
 				run: async () => {
-					await mkdir(staging, { recursive: true, mode: 0o755 });
+					await mkdir(staging, { recursive: true, mode: 0o700 });
 					await this.runner.run('tar', ['--extract', '--gzip', '--file', file, '-C', staging, dumpsFolder], { timeoutMs: 0 });
 				},
 			},
 			{
 				title: 'PostgreSQL',
 				skip: () => row.includes_databases === 0 || !existsSync(join(staging, dumpsFolder, 'postgres.sql')),
-				run: async () => {
-					// psql runs as postgres and must be able to read the dump.
-					await chmod(join(staging, dumpsFolder), 0o755);
-					await chmod(join(staging, dumpsFolder, 'postgres.sql'), 0o644);
-					await this.runner.run('runuser', ['-u', 'postgres', '--', 'psql', '-X', '-q', '-f', join(staging, dumpsFolder, 'postgres.sql'), 'postgres'], { timeoutMs: 0 });
-				},
+				// The dump drops and recreates databases (pg_dumpall --clean); "role already exists" and the
+				// like are expected and don't stop psql.
+				run: () => fromFile(this.runner.spawnWithInput('runuser', ['-u', 'postgres', '--', 'psql', '-X', '-q', '-d', 'postgres']), join(staging, dumpsFolder, 'postgres.sql')),
 			},
 			{
 				title: 'MySQL',
 				skip: () => row.includes_databases === 0 || !existsSync(join(staging, dumpsFolder, 'mysql.sql')),
-				run: () => this.runner.run('mysql', ['-e', `source ${join(staging, dumpsFolder, 'mysql.sql')}`], { timeoutMs: 0 }).then(() => undefined),
+				run: () => fromFile(this.runner.spawnWithInput('mysql', []), join(staging, dumpsFolder, 'mysql.sql')),
 			},
 			{
 				title: 'Перезавантажити nginx',
