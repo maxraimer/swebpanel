@@ -19,8 +19,8 @@ export class SettingsController {
 	@Elevated('Змінити налаштування панелі')
 	@Put()
 	@HttpCode(204)
-	async save(@Body(new ZodPipe(settingsSchema)) body: Settings, @Req() request: Request) {
-		await this.settings.save(body, request.ip ?? '');
+	async save(@Body(new ZodPipe(settingsSchema)) body: Settings, @Req() request: Request, @CurrentSession() session: Session) {
+		await this.settings.save(body, request.ip ?? '', session);
 	}
 
 	// Takes the settings from the form, so they can be tried before saving.

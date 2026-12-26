@@ -6,6 +6,8 @@ import type { Settings, SettingsInfo } from 'swebpanel-shared';
 import { AuthService } from '../auth/auth.service.js';
 import { isIpAllowed } from '../auth/ip-allowlist.js';
 import { PanelUsersRepository } from '../auth/panel-users.repository.js';
+import { SessionsRepository } from '../auth/sessions.repository.js';
+import type { Session } from '../auth/sessions.repository.js';
 import { validationFailed } from '../common/api-exception.js';
 import type { Env } from '../config/env.js';
 import { NotifierService } from '../notifications/notifier.service.js';
@@ -21,6 +23,7 @@ export class SettingsService {
 		private readonly system: SystemSettings,
 		private readonly auth: AuthService,
 		private readonly panelUsers: PanelUsersRepository,
+		private readonly sessions: SessionsRepository,
 		private readonly notifier: NotifierService,
 		private readonly config: ConfigService<Env, true>,
 	) {}
@@ -39,7 +42,7 @@ export class SettingsService {
 		};
 	}
 
-	async save(next: Settings, clientIp: string) {
+	async save(next: Settings, clientIp: string, session: Session) {
 		if (!this.system.timezones().includes(next.timezone)) {
 			throw validationFailed('Перевірте введені дані', { timezone: 'Невідомий часовий пояс' });
 		}
@@ -54,7 +57,14 @@ export class SettingsService {
 		if (next.autoSecurityUpdates !== autoSecurityUpdates) {
 			await this.system.setAutoSecurityUpdates(next.autoSecurityUpdates);
 		}
+		const previous = this.store.get();
 		this.store.save(next);
+		// Saving was itself confirmed with a code, counted by the old window: the new one applies
+		// to that confirmation at once (0 — the next action asks again).
+		if (next.elevationMinutes !== previous.elevationMinutes) {
+			const until = next.elevationMinutes === 0 ? null : new Date(Date.now() + next.elevationMinutes * 60_000).toISOString();
+			this.sessions.update(session.id, { elevatedUntil: until });
+		}
 	}
 
 	async sendTest(settings: Settings): Promise<string[]> {
