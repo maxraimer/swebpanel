@@ -121,6 +121,10 @@ PAM_SERVICE=swebpanel
 DATA_DIR=$data_dir
 BACKUP_DIR=$backup_dir
 WEB_DIST=$prefix/web
+# Extra folders searched for SQLite files, comma-separated (/var/www and /srv are always searched).
+#SQLITE_ROOTS=/home/app/data
+# MongoDB admin connection (a user with the root role): the panel then manages its databases.
+#MONGO_URI=mongodb://swebpanel:password@127.0.0.1:27017/?authSource=admin
 CONF
 	umask 022
 fi

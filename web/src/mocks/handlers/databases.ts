@@ -10,16 +10,18 @@ const databases: Database[] = [
 	{ engine: 'postgres', name: 'example_api', owner: 'example_api', project: 'example-api', size: 840e6, tables: null, connections: 0, file: null },
 	{ engine: 'postgres', name: 'grafana', owner: 'grafana', project: 'monitoring', size: 96e6, tables: null, connections: 4, file: null },
 	{ engine: 'mysql', name: 'legacy_shop', owner: 'legacy_shop', project: null, size: 1.4e9, tables: 87, connections: 0, file: null },
+	{ engine: 'mongo', name: 'crm', owner: 'crm', project: null, size: 52e6, tables: 14, connections: null, file: null },
 	{ engine: 'sqlite', name: 'luckperms-sqlite.db', owner: 'minecraft', project: 'minecraft', size: 2.4e6, tables: null, connections: null, file: '/srv/minecraft/app/plugins/LuckPerms/luckperms-sqlite.db' },
 	{ engine: 'sqlite', name: 'search.db', owner: 'docs', project: 'docs', size: 18e6, tables: null, connections: null, file: '/var/www/docs/data/search.db' },
 ];
 
 const servers: DbServer[] = [
-	{ engine: 'postgres', title: 'PostgreSQL', isInstalled: true, isRunning: true, version: '18.1', port: 5432, unit: 'postgresql.service' },
-	{ engine: 'mysql', title: 'MariaDB', isInstalled: true, isRunning: true, version: '11.8.3', port: 3306, unit: 'mariadb.service' },
+	{ engine: 'postgres', title: 'PostgreSQL', isInstalled: true, isRunning: true, version: '18.1', port: 5432, unit: 'postgresql.service', note: '' },
+	{ engine: 'mysql', title: 'MariaDB', isInstalled: true, isRunning: true, version: '11.8.3', port: 3306, unit: 'mariadb.service', note: '' },
+	{ engine: 'mongo', title: 'MongoDB', isInstalled: true, isRunning: true, version: '8.0.29', port: 27017, unit: 'mongod.service', note: '' },
 ];
 
-const url = (engine: string, name: string, password: string) => (engine === 'postgres' ? `postgresql://${name}:${password}@127.0.0.1:5432/${name}` : `mysql://${name}:${password}@127.0.0.1:3306/${name}`);
+const url = (engine: string, name: string, password: string) => (engine === 'mongo' ? `mongodb://${name}:${password}@127.0.0.1:27017/${name}?authSource=${name}` : engine === 'postgres' ? `postgresql://${name}:${password}@127.0.0.1:5432/${name}` : `mysql://${name}:${password}@127.0.0.1:3306/${name}`);
 
 export const databasesHandlers = [
 	http.get('/api/databases', async () => {
@@ -33,7 +35,7 @@ export const databasesHandlers = [
 			return HttpResponse.json([]);
 		}
 		const { engine, name, project } = body.data;
-		const preview: Preview = [{ title: engine === 'postgres' ? 'PostgreSQL' : 'MySQL', code: engine === 'postgres' ? `CREATE ROLE "${name}" LOGIN PASSWORD '••••••••';\nCREATE DATABASE "${name}" OWNER "${name}";` : `CREATE DATABASE \`${name}\`;\nCREATE USER '${name}'@'localhost' IDENTIFIED BY '••••••••';\nGRANT ALL PRIVILEGES ON \`${name}\`.* TO '${name}'@'localhost';` }];
+		const preview: Preview = [{ title: { postgres: 'PostgreSQL', mysql: 'MySQL', mongo: 'MongoDB' }[engine], code: engine === 'mongo' ? `db.getSiblingDB("${name}").createUser({ user: "${name}", pwd: "••••••••", roles: [{ role: "dbOwner", db: "${name}" }] })` : engine === 'postgres' ? `CREATE ROLE "${name}" LOGIN PASSWORD '••••••••';\nCREATE DATABASE "${name}" OWNER "${name}";` : `CREATE DATABASE \`${name}\`;\nCREATE USER '${name}'@'localhost' IDENTIFIED BY '••••••••';\nGRANT ALL PRIVILEGES ON \`${name}\`.* TO '${name}'@'localhost';` }];
 		if (project) {
 			preview.push({ title: `DATABASE_URL у .env проекту ${project}`, code: url(engine, name, '••••••••') });
 		}

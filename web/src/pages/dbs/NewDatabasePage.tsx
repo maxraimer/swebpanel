@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { IconType } from 'react-icons';
-import { TbAlertTriangle, TbArrowLeft, TbBrandMysql, TbCircleCheck, TbCopy, TbDatabase } from 'react-icons/tb';
+import { TbAlertTriangle, TbArrowLeft, TbBrandMysql, TbCircleCheck, TbCopy, TbDatabase, TbLeaf } from 'react-icons/tb';
 import { Link, useSearchParams } from 'react-router';
 import { createDatabaseRequestSchema } from 'swebpanel-shared';
 import type { CreateDatabaseRequest, CreatedDatabase, DbEngine } from 'swebpanel-shared';
@@ -20,7 +20,18 @@ import { useNotify } from '../../components/notifications/context';
 const engines: { id: DbEngine; title: string; icon: IconType }[] = [
 	{ id: 'postgres', title: 'PostgreSQL', icon: TbDatabase },
 	{ id: 'mysql', title: 'MySQL / MariaDB', icon: TbBrandMysql },
+	{ id: 'mongo', title: 'MongoDB', icon: TbLeaf },
 ];
+
+const installHints: Record<DbEngine, string> = { postgres: 'apt install postgresql', mysql: 'apt install mariadb-server', mongo: 'apt install mongodb-org' };
+
+function connectionPreview(engine: DbEngine, name: string): string {
+	const base = `${name || 'назва'}:••••••••@127.0.0.1`;
+	if (engine === 'mongo') {
+		return `mongodb://${base}:27017/${name || 'назва'}?authSource=${name || 'назва'}`;
+	}
+	return engine === 'postgres' ? `postgresql://${base}:5432/${name || 'назва'}` : `mysql://${base}:3306/${name || 'назва'}`;
+}
 
 function EngineIcon({ icon: Icon }: { icon: IconType }) {
 	return <Icon className="size-5" />;
@@ -104,13 +115,19 @@ export default function NewDatabasePage() {
 		return <Created name={created.name} result={created.result} />;
 	}
 
-	const connection = values.engine === 'postgres' ? `postgresql://${values.name || 'назва'}:••••••••@127.0.0.1:5432/${values.name || 'назва'}` : `mysql://${values.name || 'назва'}:••••••••@127.0.0.1:3306/${values.name || 'назва'}`;
+	const connection = connectionPreview(values.engine, values.name);
 	const aside = (
 		<>
 			{server && !server.isInstalled && (
 				<div role="alert" className="alert alert-warning alert-soft text-sm">
 					<TbAlertTriangle className="size-4" />
-					{`${server.title} не встановлено: ${server.engine === 'postgres' ? 'apt install postgresql' : 'apt install mariadb-server'}`}
+					{`${server.title} не встановлено: ${installHints[server.engine]}`}
+				</div>
+			)}
+			{server?.isInstalled === true && server.note !== '' && (
+				<div role="alert" className="alert alert-warning alert-soft text-sm">
+					<TbAlertTriangle className="size-4" />
+					{server.note}
 				</div>
 			)}
 			{server?.isInstalled === true && !server.isRunning && (
@@ -127,7 +144,7 @@ export default function NewDatabasePage() {
 	return (
 		<FormPage backTo="/dbs" backLabel="Бази даних" title="Нова база даних" submitLabel="Створити базу" onSubmit={(event) => void onSubmit(event)} isSubmitting={isSubmitting} formError={formError} aside={aside}>
 			<FormSection title="СУБД">
-				<div className="grid grid-cols-2 gap-3 py-4">
+				<div className="grid grid-cols-3 gap-3 py-4">
 					{engines.map((item) => (
 						<label key={item.id} className={`flex items-center gap-3 p-3 rounded-box border cursor-pointer ${values.engine === item.id ? 'border-primary bg-primary/10' : 'border-base-content/10 hover:border-base-content/25'}`}>
 							<span className={values.engine === item.id ? 'text-primary' : 'text-base-content/60'}>

@@ -15,6 +15,10 @@ export interface Env {
 	WEB_DIST: string | undefined;
 	// Directory for backup archives.
 	BACKUP_DIR: string;
+	// Folders searched for SQLite files, besides /var/www and /srv (comma-separated absolute paths).
+	SQLITE_ROOTS: string[];
+	// Admin connection to MongoDB (the panel creates and drops databases and users through it); empty - MongoDB isn't managed.
+	MONGO_URI: string | undefined;
 }
 
 function readBoolean(name: string, value: unknown, fallback: boolean): boolean {
@@ -57,6 +61,18 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
 	const webDist = readOptional(raw.WEB_DIST);
 
+	const sqliteRoots = (readOptional(raw.SQLITE_ROOTS) ?? '').split(',').map((root) => root.trim()).filter(Boolean);
+	for (const root of sqliteRoots) {
+		if (!root.startsWith('/')) {
+			throw new Error(`SQLITE_ROOTS must be absolute paths separated by commas, got "${root}"`);
+		}
+	}
+
+	const mongoUri = readOptional(raw.MONGO_URI);
+	if (mongoUri !== undefined && !/^mongodb(\+srv)?:\/\//.test(mongoUri)) {
+		throw new Error('MONGO_URI must start with mongodb://');
+	}
+
 	return {
 		...raw,
 		HOST: host,
@@ -67,5 +83,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 		COOKIE_SECURE: readBoolean('COOKIE_SECURE', raw.COOKIE_SECURE, true),
 		WEB_DIST: webDist === undefined ? undefined : resolve(webDist),
 		BACKUP_DIR: resolve(readOptional(raw.BACKUP_DIR) ?? '/var/backups/swebpanel'),
+		SQLITE_ROOTS: sqliteRoots.map((root) => resolve(root)),
+		MONGO_URI: mongoUri,
 	};
 }
