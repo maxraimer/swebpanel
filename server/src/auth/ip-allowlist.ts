@@ -1,5 +1,23 @@
 import { BlockList, isIPv4, isIPv6 } from 'node:net';
 
+const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+// Express's "trust proxy: loopback" for requests it doesn't handle (WebSocket upgrades): the
+// address in X-Forwarded-For counts only when the connection itself comes from a local proxy.
+export function forwardedIp(remoteAddress: string, forwardedFor: string | string[] | undefined): string {
+	if (!loopback.has(remoteAddress) || forwardedFor === undefined) {
+		return remoteAddress;
+	}
+	const chain = (Array.isArray(forwardedFor) ? forwardedFor.join(',') : forwardedFor).split(',').map((part) => part.trim()).filter(Boolean);
+	// From the right: the first address not added by a local proxy is the client.
+	for (let index = chain.length - 1; index >= 0; index--) {
+		if (!loopback.has(chain[index])) {
+			return chain[index];
+		}
+	}
+	return remoteAddress;
+}
+
 // "10.0.0.0/24", "203.0.113.50", "2001:db8::/32". An empty list allows everyone.
 export function isIpAllowed(ip: string, allowed: string[]): boolean {
 	if (allowed.length === 0) {

@@ -97,8 +97,10 @@ function IpListInput({ value, hasError, onChange, onBlur }: { value: string[]; h
 
 function SettingsForm({ info }: { info: SettingsInfo }) {
 	const form = useForm<Settings>({ resolver: zodResolver(settingsSchema), defaultValues: info.settings, mode: 'onTouched' });
-	const { register, control, reset, formState: { errors, isDirty, isSubmitting } } = form;
+	const { register, control, reset, setValue, getValues, formState: { errors, isDirty, isSubmitting } } = form;
 	const telegramEnabled = useWatch({ control, name: 'telegramEnabled' });
+	const ipAllowlistEnabled = useWatch({ control, name: 'ipAllowlistEnabled' });
+	const allowedIps = useWatch({ control, name: 'allowedIps' });
 	const save = useSaveSettings();
 	const test = useTestNotification();
 	const notify = useNotify();
@@ -114,6 +116,10 @@ function SettingsForm({ info }: { info: SettingsInfo }) {
 		window.addEventListener('beforeunload', warn);
 		return () => window.removeEventListener('beforeunload', warn);
 	}, [isDirty]);
+
+	function addOwnIp() {
+		setValue('allowedIps', [...getValues('allowedIps'), info.clientIp], { shouldDirty: true, shouldValidate: true });
+	}
 
 	const onSubmit = form.handleSubmit(async (data) => {
 		setFormError(null);
@@ -203,8 +209,20 @@ function SettingsForm({ info }: { info: SettingsInfo }) {
 								<option value="480">8 годин</option>
 							</select>
 						</Field>
-						<Field label="Дозволені IP-адреси" hint="По одній на рядок, можна мережу (10.0.0.0/24). Порожньо — дозволено звідусіль. З самого сервера (127.0.0.1) можна завжди" error={listError(errors)}>
-							<Controller control={control} name="allowedIps" render={({ field }) => <IpListInput value={field.value} hasError={errors.allowedIps !== undefined} onChange={field.onChange} onBlur={field.onBlur} />} />
+						<Field label="Білий список IP" hint="Панель відкривається лише з дозволених адрес; решта отримує 403. З самого сервера (127.0.0.1, SSH-тунель) можна завжди">
+							<input type="checkbox" className="toggle toggle-sm toggle-success" aria-label="Доступ лише з дозволених IP" {...register('ipAllowlistEnabled', { deps: ['allowedIps'] })} />
+						</Field>
+						<Field label="Дозволені IP-адреси" hint="По одній на рядок, можна мережу (10.0.0.0/24). Список зберігається, навіть коли режим вимкнено" error={listError(errors)}>
+							<div className={`flex flex-col gap-2 ${ipAllowlistEnabled ? '' : 'opacity-50'}`}>
+								<Controller control={control} name="allowedIps" render={({ field }) => <IpListInput value={field.value} hasError={errors.allowedIps !== undefined} onChange={field.onChange} onBlur={field.onBlur} />} />
+								<div className="flex flex-wrap items-center gap-2 text-xs text-base-content/60">
+									<span>
+										{'Ваша адреса: '}
+										<span className="font-mono text-base-content/80">{info.clientIp}</span>
+									</span>
+									{!allowedIps.includes(info.clientIp) && <button type="button" className="btn btn-neutral btn-xs" onClick={addOwnIp}>Додати мою адресу</button>}
+								</div>
+							</div>
 						</Field>
 						<Field label="Порт панелі" hint="Змінюється в /etc/swebpanel/swebpanel.env (PORT) з перезапуском сервісу">
 							<span className="font-mono text-sm">{info.panelPort}</span>

@@ -10,6 +10,7 @@ export const mockSettings: Settings = {
 	timezone: 'Europe/Kyiv',
 	elevationMinutes: 15,
 	sessionMinutes: 60,
+	ipAllowlistEnabled: true,
 	allowedIps: ['10.0.0.0/24', '203.0.113.50'],
 	notifyEmail: 'admin@example.com',
 	telegramEnabled: false,
@@ -23,6 +24,7 @@ function info(): SettingsInfo {
 	return {
 		settings: mockSettings,
 		panelVersion: '0.0.1',
+		clientIp: '10.0.0.12',
 		panelPort: 3000,
 		allowedLogins: ['maxim'],
 		timezones: ['UTC', 'Europe/Kyiv', 'Europe/Warsaw', 'Europe/Berlin', 'America/New_York'],
@@ -48,7 +50,7 @@ export const settingsHandlers = [
 			return apiError(422, 'VALIDATION_FAILED', 'Перевірте введені дані');
 		}
 		// The browser here is 10.0.0.12: a list without it would lock the user out.
-		if (body.data.allowedIps.length > 0 && !body.data.allowedIps.some((ip) => ip === '10.0.0.12' || ip === '10.0.0.0/24')) {
+		if (body.data.ipAllowlistEnabled && !body.data.allowedIps.some((ip) => ip === '10.0.0.12' || ip === '10.0.0.0/24')) {
 			return apiError(422, 'VALIDATION_FAILED', 'Ви заблокуєте себе', { allowedIps: 'Ваша адреса 10.0.0.12 не входить у список: додайте її, інакше втратите доступ до панелі' });
 		}
 		Object.assign(mockSettings, body.data);

@@ -8,7 +8,7 @@ import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { readCookie, sessionCookie } from '../auth/auth.guard.js';
-import { isIpAllowed } from '../auth/ip-allowlist.js';
+import { forwardedIp, isIpAllowed } from '../auth/ip-allowlist.js';
 import { SessionsRepository } from '../auth/sessions.repository.js';
 import { SettingsStore } from '../settings/settings.store.js';
 import { CommandRunner } from '../system/command-runner.js';
@@ -69,7 +69,8 @@ export class TerminalGateway implements OnApplicationBootstrap, OnModuleDestroy 
 				reject(socket, 403, 'Forbidden');
 				return;
 			}
-			if (!isIpAllowed(request.socket.remoteAddress ?? '', this.settings.get().allowedIps)) {
+			const settings = this.settings.get();
+			if (settings.ipAllowlistEnabled && !isIpAllowed(forwardedIp(request.socket.remoteAddress ?? '', request.headers['x-forwarded-for']), settings.allowedIps)) {
 				reject(socket, 403, 'Forbidden');
 				return;
 			}

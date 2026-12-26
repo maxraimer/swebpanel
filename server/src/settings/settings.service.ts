@@ -25,11 +25,12 @@ export class SettingsService {
 		private readonly config: ConfigService<Env, true>,
 	) {}
 
-	async info(login: string): Promise<SettingsInfo> {
+	async info(login: string, clientIp: string): Promise<SettingsInfo> {
 		const [timezone, autoSecurityUpdates] = await Promise.all([this.system.timezone(), this.system.autoSecurityUpdates()]);
 		return {
 			settings: { ...this.store.get(), timezone, autoSecurityUpdates },
 			panelVersion,
+			clientIp: clientIp.startsWith('::ffff:') ? clientIp.slice(7) : clientIp,
 			panelPort: this.config.get('PORT', { infer: true }),
 			allowedLogins: this.panelUsers.logins(),
 			timezones: this.system.timezones(),
@@ -43,7 +44,7 @@ export class SettingsService {
 			throw validationFailed('Перевірте введені дані', { timezone: 'Невідомий часовий пояс' });
 		}
 		// The list must let in the one who saves it, or the next request locks them out.
-		if (!isIpAllowed(clientIp, next.allowedIps)) {
+		if (next.ipAllowlistEnabled && !isIpAllowed(clientIp, next.allowedIps)) {
 			throw validationFailed('Ви заблокуєте себе', { allowedIps: `Ваша адреса ${clientIp} не входить у список: додайте її, інакше втратите доступ до панелі` });
 		}
 		const [timezone, autoSecurityUpdates] = await Promise.all([this.system.timezone(), this.system.autoSecurityUpdates()]);

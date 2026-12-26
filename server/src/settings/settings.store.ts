@@ -8,6 +8,7 @@ export const defaultSettings: Settings = {
 	timezone: 'UTC',
 	elevationMinutes: 15,
 	sessionMinutes: 60,
+	ipAllowlistEnabled: false,
 	allowedIps: [],
 	notifyEmail: '',
 	telegramEnabled: false,
@@ -27,8 +28,10 @@ export class SettingsStore {
 	get(): Settings {
 		if (this.cache === null) {
 			const row = this.database.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', 'panel');
-			const stored: unknown = row ? JSON.parse(row.value) : {};
-			const merged = settingsSchema.safeParse({ ...defaultSettings, ...(stored as object) });
+			const stored = (row ? JSON.parse(row.value) : {}) as Partial<Settings>;
+			// Saved before the switch existed: a filled list meant the mode was on.
+			const ipAllowlistEnabled = stored.ipAllowlistEnabled ?? (stored.allowedIps?.length ?? 0) > 0;
+			const merged = settingsSchema.safeParse({ ...defaultSettings, ...stored, ipAllowlistEnabled });
 			this.cache = merged.success ? merged.data : defaultSettings;
 		}
 		return this.cache;

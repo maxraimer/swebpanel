@@ -36,7 +36,7 @@ export class AuthGuard implements CanActivate {
 		}
 		const request = context.switchToHttp().getRequest<AuthedRequest>();
 		const settings = this.settings.get();
-		if (!isIpAllowed(request.ip ?? '', settings.allowedIps)) {
+		if (settings.ipAllowlistEnabled && !isIpAllowed(request.ip ?? '', settings.allowedIps)) {
 			throw forbidden('Доступ до панелі з цієї IP-адреси заборонено');
 		}
 

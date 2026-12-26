@@ -11,6 +11,8 @@ export const settingsSchema = z.object({
 	// 0 — ask for a code before every privileged action.
 	elevationMinutes: z.union([z.literal(0), z.literal(5), z.literal(15), z.literal(30)]),
 	sessionMinutes: z.union([z.literal(15), z.literal(60), z.literal(480)]),
+	// White-list mode: only the addresses below may open the panel. The list is kept when it is off.
+	ipAllowlistEnabled: z.boolean(),
 	allowedIps: z.array(ipOrCidr).max(50),
 	notifyEmail: z.union([z.literal(''), z.email('Невірна адреса')]),
 	telegramEnabled: z.boolean(),
@@ -18,12 +20,14 @@ export const settingsSchema = z.object({
 	telegramChatId: z.string().trim().max(32),
 	notifyEvents: z.array(notificationEventSchema),
 	autoSecurityUpdates: z.boolean(),
-});
+}).refine((value) => !value.ipAllowlistEnabled || value.allowedIps.length > 0, { message: 'Додайте хоча б одну адресу, інакше режим нікого не впустить', path: ['allowedIps'] });
 
 // Read-only facts shown next to the settings.
 export const settingsInfoSchema = z.object({
 	settings: settingsSchema,
 	panelVersion: z.string(),
+	// The address this request came from, to add it to the white list.
+	clientIp: z.string(),
 	panelPort: z.int(),
 	allowedLogins: z.array(z.string()),
 	timezones: z.array(z.string()),

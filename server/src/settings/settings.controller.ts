@@ -12,8 +12,8 @@ export class SettingsController {
 	constructor(private readonly settings: SettingsService) {}
 
 	@Get()
-	info(@CurrentSession() session: Session): Promise<SettingsInfo> {
-		return this.settings.info(session.login);
+	info(@CurrentSession() session: Session, @Req() request: Request): Promise<SettingsInfo> {
+		return this.settings.info(session.login, request.ip ?? '');
 	}
 
 	@Elevated('Змінити налаштування панелі')
