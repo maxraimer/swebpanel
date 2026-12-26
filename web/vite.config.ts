@@ -14,7 +14,8 @@ export default defineConfig(({ mode }) => {
 		server: {
 			host: env.DEV_HOST || '127.0.0.1',
 			allowedHosts,
-			proxy: { '/api': 'http://127.0.0.1:3000' },
+			// ws: the terminal's WebSocket goes through the same proxy.
+			proxy: { '/api': { target: 'http://127.0.0.1:3000', ws: true } },
 		},
 	};
 });

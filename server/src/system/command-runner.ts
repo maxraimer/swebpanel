@@ -145,4 +145,16 @@ export class CommandRunner {
 			stdio: ['ignore', 'pipe', 'pipe'],
 		});
 	}
+
+	// An interactive process: stdin, stdout and an extra pipe on fd 3 for control messages.
+	spawnInteractive(program: Program, args: readonly string[]) {
+		const path = this.which(program);
+		if (path === null) {
+			throw new CommandError(program, `Програму ${program} не встановлено`, null, '');
+		}
+		return spawn(path, args, {
+			env: { PATH: searchPath.join(':'), LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' },
+			stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
+		});
+	}
 }

@@ -12,7 +12,7 @@ import NewDatabasePage from './pages/dbs/NewDatabasePage';
 import WebServersPage from './pages/web-servers/WebServersPage';
 import NewSitePage from './pages/web-servers/NewSitePage';
 import ServicesPage from './pages/ServicesPage';
-import TerminalPage from './pages/TerminalPage';
+import TerminalPage from './pages/terminal/TerminalPage';
 import FileManagerPage from './pages/file-manager/FileManagerPage';
 import FileEditorPage from './pages/file-manager/FileEditorPage';
 import LogsPage from './pages/LogsPage';
