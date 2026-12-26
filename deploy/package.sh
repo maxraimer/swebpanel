@@ -32,7 +32,9 @@ mkdir -p "$stage/bin"
 cp -r "$repo/web/dist" "$stage/web"
 # Its own copy of node: the service must not depend on nvm, on the user's PATH or on apt's node.
 cp "$(command -v node)" "$stage/bin/node"
-cp "$repo/deploy/setup.sh" "$repo/deploy/swebpanel.service" "$repo/deploy/pam-swebpanel" "$repo/README.md" "$stage/"
+cp "$repo/deploy/setup.sh" "$repo/deploy/get.sh" "$repo/deploy/update.sh" "$repo/deploy/swebpanel.service" "$repo/deploy/swebpanel-update.service" "$repo/deploy/swebpanel-update.timer" "$repo/deploy/pam-swebpanel" "$repo/README.md" "$stage/"
+# The version the updater compares with the latest release.
+node -p "require('$repo/server/package.json').version" > "$stage/VERSION"
 # Nothing of the build machine's state goes into the package.
 find "$stage" \( -name '.env' -o -name '.env.*' -o -name '*.db' -o -name '*.tsbuildinfo' \) -print -delete
 
@@ -41,7 +43,6 @@ if [[ $pack == true ]]; then
 	mkdir -p "$out"
 	archive="$out/swebpanel-linux-x64.tar.gz"
 	say "Пакую $archive (версія $version)"
-	echo "$version" > "$stage/VERSION"
 	tar --create --gzip --file "$archive" --owner=0 --group=0 -C "$(dirname "$stage")" swebpanel
 	(cd "$out" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
 	ls -lh "$archive"

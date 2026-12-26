@@ -11,3 +11,5 @@ Add `-s -- --public` after `bash` to open the panel over plain HTTP on every add
 While the repository is private, pass a token that can read it: `… | sudo GITHUB_TOKEN=<token> bash`.
 
 `swebpanel-linux-x64.tar.gz` holds the server, the web app and its own Node.js; `get.sh` checks it against the `.sha256` file and runs `setup.sh` from it.
+
+An installed panel updates itself: `swebpanel-update.timer` looks for a newer release every night (settings: `/etc/swebpanel/update.env`, a `GITHUB_TOKEN` is needed while the repository is private). Databases: MongoDB (`MONGO_URI`) and extra SQLite folders (`SQLITE_ROOTS`).
