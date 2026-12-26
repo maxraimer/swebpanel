@@ -111,6 +111,18 @@ export class DatabasesService {
 		return { connectionString, password, envFile };
 	}
 
+	// For databases that existed before the panel (it only learns of a project when it creates the database itself).
+	async setProject(engine: DbEngine, name: string, project: string) {
+		checkName(name);
+		if (project !== '' && !readProject(this.database, project)) {
+			throw validationFailed('Проект не знайдено', { project: 'Проект не знайдено' });
+		}
+		if (!(await this.listEngine(engine).catch(() => [])).some((item) => item.name === name)) {
+			throw notFound('Базу не знайдено');
+		}
+		this.database.run('INSERT INTO databases (engine, name, project, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (engine, name) DO UPDATE SET project = excluded.project', engine, name, project || null, new Date().toISOString());
+	}
+
 	async remove(engine: DbEngine, name: string) {
 		checkName(name);
 		if (systemDatabases.has(name)) {

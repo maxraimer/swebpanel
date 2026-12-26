@@ -25,6 +25,14 @@ export function useSetDbServerRunning() {
 	});
 }
 
+export function useSetDatabaseProject() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ engine, name, project }: { engine: DbEngine; name: string; project: string }) => apiPut(`/databases/${engine}/${encodeURIComponent(name)}/project`, { project }),
+		onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.databases }),
+	});
+}
+
 export function useRemoveDatabase() {
 	const queryClient = useQueryClient();
 	return useMutation({

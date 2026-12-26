@@ -1,8 +1,8 @@
 import { createReadStream } from 'node:fs';
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
-import { createDatabaseRequestSchema, dbEngineSchema } from 'swebpanel-shared';
-import type { CreateDatabaseRequest, CreatedDatabase, Databases, DbEngine, Preview } from 'swebpanel-shared';
+import { createDatabaseRequestSchema, dbEngineSchema, setDatabaseProjectRequestSchema } from 'swebpanel-shared';
+import type { CreateDatabaseRequest, CreatedDatabase, Databases, DbEngine, Preview, SetDatabaseProjectRequest } from 'swebpanel-shared';
 import { z } from 'zod';
 import { bodyField, Elevated, param } from '../auth/decorators.js';
 import { ZodPipe } from '../common/zod.js';
@@ -43,6 +43,13 @@ export class DatabasesController {
 	@HttpCode(204)
 	async setRunning(@Param('engine', new ZodPipe(dbEngineSchema)) engine: DbEngine, @Body(new ZodPipe(runningSchema)) body: z.infer<typeof runningSchema>) {
 		await this.databases.setServerRunning(engine, body.isRunning);
+	}
+
+	// Which project a database belongs to (only shown in the list; no .env is touched).
+	@Put(':engine/:name/project')
+	@HttpCode(204)
+	async setProject(@Param('engine', new ZodPipe(dbEngineSchema)) engine: DbEngine, @Param('name') name: string, @Body(new ZodPipe(setDatabaseProjectRequestSchema)) body: SetDatabaseProjectRequest) {
+		await this.databases.setProject(engine, name, body.project);
 	}
 
 	// The dump goes straight from pg_dump/mysqldump/mongodump to the browser.

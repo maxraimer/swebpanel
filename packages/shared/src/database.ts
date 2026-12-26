@@ -40,6 +40,9 @@ export const createDatabaseRequestSchema = z.object({
 	project: z.string().max(64),
 });
 
+// '' - unlink.
+export const setDatabaseProjectRequestSchema = z.object({ project: z.string().max(64) });
+
 export const createdDatabaseSchema = z.object({
 	connectionString: z.string(),
 	password: z.string(),
@@ -51,4 +54,5 @@ export type DbEngine = z.infer<typeof dbEngineSchema>;
 export type DbServer = z.infer<typeof dbServerSchema>;
 export type Databases = z.infer<typeof databasesSchema>;
 export type CreateDatabaseRequest = z.infer<typeof createDatabaseRequestSchema>;
+export type SetDatabaseProjectRequest = z.infer<typeof setDatabaseProjectRequestSchema>;
 export type CreatedDatabase = z.infer<typeof createdDatabaseSchema>;
