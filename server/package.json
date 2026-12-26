@@ -1,6 +1,6 @@
 {
 	"name": "swebpanel-server",
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"description": "swebpanel backend (NestJS)",
 	"private": true,
 	"license": "UNLICENSED",

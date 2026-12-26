@@ -29,7 +29,19 @@ Web UI: http://localhost:5173 (requests to `/api` are proxied to the server on `
 ## Installing on a server
 
 The panel runs as the systemd service `swebpanel`, as root (it manages users, services, the
-firewall and files of the whole machine). Ubuntu 26.04 or 24.04 with Node.js 26+, pnpm and python3:
+firewall and files of the whole machine). Ubuntu 24.04 or 26.04, x86_64.
+
+**From a release, one command** (as a user with sudo rights; no Node.js needed):
+
+```bash
+curl -fsSL https://github.com/maxraimer/swebpanel/releases/latest/download/get.sh | sudo bash
+curl -fsSL https://github.com/maxraimer/swebpanel/releases/latest/download/get.sh | sudo bash -s -- --public --tools
+```
+
+While the repository is private, the download needs a token that can read it:
+`… | sudo GITHUB_TOKEN=<token> bash`.
+
+**From this repository** (Node.js 26+, pnpm):
 
 ```bash
 ./deploy/install.sh            # as your own user: builds, then asks for the sudo password
@@ -37,8 +49,13 @@ firewall and files of the whole machine). Ubuntu 26.04 or 24.04 with Node.js 26+
 ./deploy/install.sh --tools    # also apt install nginx, certbot, ufw, fail2ban, PostgreSQL, MariaDB
 ```
 
-Running it again updates the panel and keeps its settings and data; if the new version does not
-start, the previous one comes back. `--uninstall` removes the service (`--purge` also the data).
+Running either again updates the panel and keeps its settings and data; if the new version does
+not start, the previous one comes back. Remove it with `sudo /opt/swebpanel/setup.sh --uninstall`
+(`--purge` also deletes the data).
+
+**A release:** set `version` in `server/package.json`, commit, then `git tag v<version> && git push origin v<version>`.
+The `Release` workflow lints, tests, builds `swebpanel-linux-x64.tar.gz` (`deploy/package.sh`) and
+publishes it with `get.sh`.
 
 | Path | What |
 | ---- | ---- |

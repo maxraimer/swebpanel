@@ -1,0 +1,49 @@
+# A pushed tag v* builds the package and publishes it as a GitHub release, with get.sh beside it:
+#   curl -fsSL https://github.com/maxraimer/swebpanel/releases/latest/download/get.sh | sudo bash
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Check the tag matches the version
+        run: |
+          version=$(node -p "require('./server/package.json').version")
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME, but server/package.json says $version"; exit 1; }
+
+      - name: Lint and test
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter swebpanel-shared build
+          pnpm lint
+          pnpm test
+
+      - name: Build the package
+        run: deploy/package.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/swebpanel-linux-x64.tar.gz \
+            dist/swebpanel-linux-x64.tar.gz.sha256 \
+            deploy/get.sh \
+            --title "swebpanel $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md

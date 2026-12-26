@@ -1,0 +1,13 @@
+Self-hosted web panel for managing an Ubuntu server (24.04 / 26.04, x86_64).
+
+Install or update in one command (as a user with sudo rights):
+
+```bash
+curl -fsSL https://github.com/maxraimer/swebpanel/releases/latest/download/get.sh | sudo bash
+```
+
+Add `-s -- --public` after `bash` to open the panel over plain HTTP on every address (a VM or a trusted LAN), `--tools` to also install nginx, certbot, ufw, fail2ban, PostgreSQL and MariaDB. Without `--public` the panel listens on `127.0.0.1:8800`: use an SSH tunnel or nginx with HTTPS.
+
+While the repository is private, pass a token that can read it: `… | sudo GITHUB_TOKEN=<token> bash`.
+
+`swebpanel-linux-x64.tar.gz` holds the server, the web app and its own Node.js; `get.sh` checks it against the `.sha256` file and runs `setup.sh` from it.

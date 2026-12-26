@@ -44,7 +44,7 @@ export const firewallRuleRequestSchema = z.object({
 	comment: z.string().trim().max(120).regex(/^[^'"\n\\]*$/, 'Без лапок і зворотної косої риски'),
 	project: z.string().max(64),
 	isEnabled: z.boolean(),
-}).refine((rule) => rule.protocol !== 'any' || !rule.port.includes(':') && !rule.port.includes(','), {
+}).refine((rule) => rule.protocol !== 'any' || (!rule.port.includes(':') && !rule.port.includes(',')), {
 	message: 'Діапазон або список портів потребує протоколу TCP або UDP',
 	path: ['protocol'],
 });
