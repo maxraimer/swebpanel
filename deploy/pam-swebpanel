@@ -1,0 +1,4 @@
+# swebpanel: checks Linux passwords for the web panel's sign-in, with the same rules as a
+# console login (locked and expired accounts are refused). Installed as /etc/pam.d/swebpanel.
+@include common-auth
+@include common-account

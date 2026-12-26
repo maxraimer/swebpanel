@@ -8,6 +8,8 @@ export function setupApp(app: INestApplication): void {
 	// Behind a proxy on this machine (nginx, the Vite dev server) every request comes from 127.0.0.1:
 	// take the client's address from X-Forwarded-For, but only when a local proxy set it.
 	(app as NestExpressApplication).set('trust proxy', 'loopback');
-	app.use(helmet());
+	// The panel may be opened over plain HTTP inside a LAN or VM: don't make browsers upgrade
+	// its own requests to HTTPS. The terminal's WebSocket is same-origin, so 'self' covers it.
+	app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
 	app.enableShutdownHooks();
 }

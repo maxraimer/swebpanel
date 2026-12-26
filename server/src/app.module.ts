@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER } from '@nestjs/core';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { AuthModule } from './auth/auth.module.js';
 import { ApiErrorFilter } from './common/api-error.filter.js';
 import { validateEnv } from './config/env.js';
+import type { Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { ServicesModule } from './services/services.module.js';
 import { FirewallModule } from './firewall/firewall.module.js';
@@ -24,6 +26,25 @@ import { UsersModule } from './users/users.module.js';
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+		// In production the built web app comes from the same port; any non-API path gets index.html
+		// (the app's router decides). Hashed files under assets/ are cached for good.
+		ServeStaticModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService<Env, true>) => {
+				const rootPath = config.get('WEB_DIST', { infer: true });
+				return rootPath === undefined
+					? []
+					: [{
+							rootPath,
+							exclude: ['/api/{*path}'],
+							serveStaticOptions: {
+								setHeaders: (response: { setHeader: (name: string, value: string) => void }, path: string) => {
+									response.setHeader('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+								},
+							},
+						}];
+			},
+		}),
 		AuthModule,
 		ServicesModule,
 		UsersModule,

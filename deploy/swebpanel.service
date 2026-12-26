@@ -1,0 +1,21 @@
+[Unit]
+Description=swebpanel web panel
+Documentation=file:///opt/swebpanel/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# The panel manages the whole host (users, services, firewall, files): it runs as root, with no
+# sandboxing that would hide /etc, /home or other units from it.
+User=root
+WorkingDirectory=/opt/swebpanel/server
+EnvironmentFile=/etc/swebpanel/swebpanel.env
+Environment=NODE_ENV=production
+ExecStart=/opt/swebpanel/bin/node --enable-source-maps dist/main.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

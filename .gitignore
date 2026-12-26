@@ -15,3 +15,6 @@ coverage/
 
 # Server state in development (DATA_DIR=./data)
 server/data/
+
+# Build output of deploy/install.sh
+.deploy/
