@@ -34,7 +34,7 @@ export default function MainLayout() {
 	if (isError) {
 		return (
 			<div className="w-screen h-screen bg-base-300">
-				<ErrorState title="Не вдалося зв'язатися з панеллю" message={error.message} onRetry={() => void refetch()} />
+				<ErrorState title="Не вдалося зв'язатися з панеллю" error={error} onRetry={() => void refetch()} />
 			</div>
 		);
 	}

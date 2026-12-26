@@ -293,7 +293,7 @@ export default function SettingsPage() {
 	if (isError) {
 		return (
 			<div className="bg-base-200 border-base-300 rounded-box h-full border p-4">
-				<ErrorState message={error.message} onRetry={() => void refetch()} />
+				<ErrorState error={error} onRetry={() => void refetch()} />
 			</div>
 		);
 	}

@@ -52,7 +52,7 @@ function PortRow({ entry }: { entry: PortEntry }) {
 export function PortsTable({ query }: { query: string }) {
 	const { data, isPending, isLoadingError, error, refetch } = usePorts();
 	if (isLoadingError) {
-		return <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		return <ErrorState error={error} onRetry={() => void refetch()} />;
 	}
 	const ports = (data?.ports ?? []).filter((entry) => query === '' || [String(entry.port), entry.process?.name ?? '', entry.project ?? '', entry.user].some((text) => text.toLowerCase().includes(query)));
 	if (!isPending && ports.length === 0) {

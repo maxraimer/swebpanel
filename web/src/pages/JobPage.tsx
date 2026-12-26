@@ -50,7 +50,7 @@ export default function JobPage() {
 				</header>
 
 				<div className="flex-1 min-h-0 overflow-auto p-6">
-					{isError && <ErrorState message={error.message} />}
+					{isError && <ErrorState error={error} />}
 					{job && (
 						<ol className="flex flex-col gap-3 max-w-3xl">
 							{job.steps.map((step, index) => (

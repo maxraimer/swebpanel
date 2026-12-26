@@ -148,7 +148,7 @@ export default function SshKeysPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (isPending) {
 		content = <SkeletonCards count={3} />;
 	} else if (keys.length === 0) {

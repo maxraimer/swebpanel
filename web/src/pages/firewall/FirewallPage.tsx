@@ -172,7 +172,7 @@ export default function FirewallPage() {
 
 	let rulesContent: React.ReactNode;
 	if (isLoadingError) {
-		rulesContent = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		rulesContent = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (status?.isInstalled === false) {
 		rulesContent = <EmptyState icon={TbShieldX} title="ufw не встановлено" description="Встановіть його: apt install ufw" />;
 	} else if (!isPending && rules.length === 0) {

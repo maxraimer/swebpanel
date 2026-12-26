@@ -131,7 +131,7 @@ function Editor({ path, isReadOnly }: { path: string; isReadOnly: boolean }) {
 			</div>
 		);
 	} else if (file.isError) {
-		body = <ErrorState title="Не вдалося відкрити файл" message={file.error.message} onRetry={() => void file.refetch()} />;
+		body = <ErrorState title="Не вдалося відкрити файл" error={file.error} onRetry={() => void file.refetch()} />;
 	} else if (file.data.isBinary || file.data.isTooLarge) {
 		body = <Unreadable file={file.data} />;
 	} else {

@@ -120,7 +120,7 @@ export default function DomainsPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (!isPending && domains.length === 0) {
 		const action = <Link to="/domains/new" className="btn btn-primary btn-sm"><TbPlus className="size-4" />Додати домен</Link>;
 		content = <EmptyState icon={TbWorld} title={needle ? 'Нічого не знайдено' : 'Доменів ще немає'} description={needle ? undefined : 'Домен спрямовує сайт на проект: nginx, сертифікат Let\'s Encrypt і переадресація на HTTPS налаштуються самі.'} action={needle ? undefined : action} />;

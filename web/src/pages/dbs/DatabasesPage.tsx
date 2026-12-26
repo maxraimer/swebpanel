@@ -137,7 +137,7 @@ export default function DatabasesPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (!isPending && databases.length === 0) {
 		const action = <Link to="/dbs/new" className="btn btn-primary btn-sm"><TbPlus className="size-4" />Нова база</Link>;
 		const description = hasServer ? 'Панель створить базу з окремим користувачем і запише DATABASE_URL у .env проекту.' : 'Спершу встановіть PostgreSQL або MySQL (MariaDB). Бази SQLite з тек проектів з\'являться тут самі.';

@@ -99,7 +99,7 @@ function SiteEditor({ site, onTest }: { site: NginxSiteContent; onTest: (result:
 function EditorPane({ file, onTest }: { file: string; onTest: (result: NginxTest) => void }) {
 	const { data, isPending, isError, error, refetch } = useNginxSite(file);
 	if (isError) {
-		return <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		return <ErrorState error={error} onRetry={() => void refetch()} />;
 	}
 	if (isPending) {
 		return <div className="skeleton m-4 flex-1" />;
@@ -114,7 +114,7 @@ export default function WebServersPage() {
 	const [test, setTest] = useState<NginxTest | null>(null);
 
 	if (isError) {
-		return <div className="bg-base-200 border-base-300 rounded-box h-full border p-4"><ErrorState message={error.message} onRetry={() => void refetch()} /></div>;
+		return <div className="bg-base-200 border-base-300 rounded-box h-full border p-4"><ErrorState error={error} onRetry={() => void refetch()} /></div>;
 	}
 	if (isPending) {
 		return <div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col gap-4"><div className="skeleton h-16" /><div className="skeleton flex-1" /></div>;

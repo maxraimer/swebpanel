@@ -127,7 +127,7 @@ export default function LogsPage() {
 
 	let content: React.ReactNode;
 	if (logs.isLoadingError) {
-		content = <ErrorState message={logs.error.message} onRetry={() => void logs.refetch()} />;
+		content = <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />;
 	} else if (logs.isPending) {
 		content = (
 			<div className="flex flex-col gap-2 p-4">

@@ -138,7 +138,7 @@ export default function BackupsPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (!isPending && backups.length === 0) {
 		content = <EmptyState icon={TbArchive} title="Копій ще немає" description="Створіть першу копію зараз або увімкніть розклад: панель робитиме її щодня сама." />;
 	} else {

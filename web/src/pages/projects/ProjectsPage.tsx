@@ -218,7 +218,7 @@ export default function ProjectsPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (isPending) {
 		content = <div className="p-4 grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4"><SkeletonCards count={6} /></div>;
 	} else if (visible.length === 0) {

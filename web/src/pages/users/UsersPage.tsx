@@ -202,7 +202,7 @@ export default function UsersPage() {
 
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (!isPending && visible.length === 0) {
 		content = <EmptyState icon={TbUsers} title="Нікого не знайдено" description="Змініть фільтр або пошуковий запит." />;
 	} else {

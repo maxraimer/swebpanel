@@ -533,7 +533,7 @@ export default function FileManagerPage() {
 			</table>
 		);
 	} else if (folder.isError) {
-		content = <ErrorState title="Не вдалося відкрити теку" message={folder.error.message} onRetry={() => void folder.refetch()} />;
+		content = <ErrorState title="Не вдалося відкрити теку" error={folder.error} onRetry={() => void folder.refetch()} />;
 	} else if (entries.length === 0 && newEntry === null) {
 		content = needle === ''
 			? <EmptyState icon={TbFolderOpen} title="Тека порожня" description="Перетягніть сюди файли або створіть нову теку" />

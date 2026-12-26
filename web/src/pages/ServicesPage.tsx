@@ -133,7 +133,7 @@ export default function ServicesPage() {
 	// keeps the old rows and is reported in the footer), then "empty", then the table.
 	let content: React.ReactNode;
 	if (isLoadingError) {
-		content = <ErrorState message={error?.message} onRetry={() => void refetch()} />;
+		content = <ErrorState error={error} onRetry={() => void refetch()} />;
 	} else if (!isPending && services.length === 0) {
 		content = <EmptyState icon={TbServerCog} title="Сервісів не знайдено" description="systemd не повернув жодного сервісу." />;
 	} else if (!isPending && visible.length === 0) {
