@@ -158,15 +158,15 @@ function UserRow({ user, isSelf }: { user: ServerUser; isSelf: boolean }) {
 						)
 					: <span className="text-base-content/30">—</span>}
 			</td>
-			<td>
+			<td className="hidden 2xl:table-cell">
 				<div className="flex flex-wrap gap-1">
 					{user.groups.map((group) => (
 						<span key={group} className={`badge badge-sm font-mono ${group === 'sudo' || group === 'root' ? 'badge-warning badge-soft' : 'badge-ghost text-base-content/60'}`}>{group}</span>
 					))}
 				</div>
 			</td>
-			<td className="font-mono text-xs text-base-content/60">{user.home}</td>
-			<td className={`font-mono text-xs ${canLogin ? 'text-base-content/70' : 'text-base-content/40'}`}>{user.shell}</td>
+			<td className="hidden xl:table-cell font-mono text-xs text-base-content/60">{user.home}</td>
+			<td className={`hidden 2xl:table-cell font-mono text-xs ${canLogin ? 'text-base-content/70' : 'text-base-content/40'}`}>{user.shell}</td>
 			<td className="text-right">
 				{user.sshKeys > 0
 					? (
@@ -177,7 +177,7 @@ function UserRow({ user, isSelf }: { user: ServerUser; isSelf: boolean }) {
 						)
 					: <span className="text-base-content/30">—</span>}
 			</td>
-			<td className="text-base-content/60">{user.lastLogin ? formatDateTime(user.lastLogin) : <span className="text-base-content/30">—</span>}</td>
+			<td className="text-base-content/60 whitespace-nowrap">{user.lastLogin ? formatDateTime(user.lastLogin) : <span className="text-base-content/30">—</span>}</td>
 			<td>
 				<div className="flex justify-end">
 					<UserActions user={user} isSelf={isSelf} />
@@ -214,16 +214,16 @@ export default function UsersPage() {
 						<th>Тип</th>
 						<th>Панель</th>
 						<th>Сервіс</th>
-						<th>Групи</th>
-						<th>Домашня тека</th>
-						<th>Оболонка</th>
+						<th className="hidden 2xl:table-cell">Групи</th>
+						<th className="hidden xl:table-cell">Домашня тека</th>
+						<th className="hidden 2xl:table-cell">Оболонка</th>
 						<th className="text-right">SSH</th>
 						<th>Останній вхід</th>
 						<th className="w-12" />
 					</tr>
 				</thead>
 				<tbody>
-					{isPending && <SkeletonRows columns={10} />}
+					{isPending && <SkeletonRows columns={10} cellClassNames={[undefined, undefined, undefined, undefined, 'hidden 2xl:table-cell', 'hidden xl:table-cell', 'hidden 2xl:table-cell']} />}
 					{visible.map((user) => <UserRow key={user.login} user={user} isSelf={user.login === me?.login} />)}
 				</tbody>
 			</table>

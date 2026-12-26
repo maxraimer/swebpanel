@@ -47,8 +47,10 @@ export class ApiErrorFilter implements ExceptionFilter {
 			// The command's own message helps more than a generic one ("Unit nginx.service not found").
 			this.logger.error(exception.message);
 			const noRights = /access denied|permission denied|must be root|only root|are not allowed/i.test(exception.message);
-			const message = noRights ? `Процес панелі не має прав root для цієї дії (${exception.message})` : exception.message;
-			return { statusCode: 500, code: 'INTERNAL', message };
+			if (noRights) {
+				return { statusCode: 503, code: 'ROOT_REQUIRED', message: `Процес панелі не має прав root для цієї дії (${exception.message})` };
+			}
+			return { statusCode: 500, code: 'INTERNAL', message: exception.message };
 		}
 		this.logger.error(exception);
 		return { statusCode: 500, code: 'INTERNAL', message: 'Внутрішня помилка сервера' };

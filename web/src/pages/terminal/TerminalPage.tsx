@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { TbCopy, TbEraser, TbMaximize, TbPlus, TbTerminal2, TbTextDecrease, TbTextIncrease, TbX } from 'react-icons/tb';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { TbCopy, TbEraser, TbMaximize, TbPlugConnected, TbPlus, TbTerminal2, TbTextDecrease, TbTextIncrease, TbX } from 'react-icons/tb';
 import { useLocation } from 'react-router';
 import { useCurrentUser } from '../../api/auth';
 import { useNotify } from '../../components/notifications/context';
@@ -7,7 +7,10 @@ import TerminalSession from './TerminalSession';
 import type { ConnectionState, TerminalHandle } from './TerminalSession';
 
 interface Tab {
+	// A new id means a new connection (the session component remounts).
 	id: number;
+	// What the user sees in the tab; stays the same when other tabs close.
+	number: number;
 	cwd: string | null;
 	state: ConnectionState;
 	reason?: string;
@@ -29,6 +32,19 @@ function readFontSize(): number {
 
 let nextId = 1;
 
+// The smallest number no open tab has, as browsers number new windows.
+function freeNumber(tabs: Tab[]): number {
+	let number = 1;
+	while (tabs.some((tab) => tab.number === number)) {
+		number++;
+	}
+	return number;
+}
+
+function newTab(tabs: Tab[], cwd: string | null, id = nextId++): Tab {
+	return { id, number: freeNumber(tabs), cwd, state: 'connecting', cols: 0, rows: 0 };
+}
+
 export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 	const location = useLocation();
 	const cwd = new URLSearchParams(location.search).get('cwd');
@@ -36,14 +52,16 @@ export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 	const notify = useNotify();
 	// ?cwd= comes from the file manager ("open terminal here"): the first session starts there,
 	// a later visit with ?cwd= opens one more session in that folder.
-	const [tabs, setTabs] = useState<Tab[]>(() => [{ id: nextId++, cwd, state: 'connecting', cols: 0, rows: 0 }]);
+	const [tabs, setTabs] = useState<Tab[]>(() => [newTab([], cwd)]);
 	const [handledKey, setHandledKey] = useState(location.key);
 	const [activeId, setActiveId] = useState(tabs[0].id);
 	const [fontSize, setFontSize] = useState(readFontSize);
+	// Bumped when keyboard focus should go back to the active terminal (after closing a tab).
+	const [focusRequest, setFocusRequest] = useState(0);
 	const handles = useRef(new Map<number, TerminalHandle>());
 	const frameRef = useRef<HTMLDivElement>(null);
 	if (isVisible && cwd !== null && location.key !== handledKey) {
-		const tab: Tab = { id: nextId++, cwd, state: 'connecting', cols: 0, rows: 0 };
+		const tab = newTab(tabs, cwd);
 		setHandledKey(location.key);
 		setTabs([...tabs, tab]);
 		setActiveId(tab.id);
@@ -55,22 +73,48 @@ export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 		setTabs((current) => current.map((tab) => (tab.id === id ? { ...tab, ...fields } : tab)));
 	}, []);
 
+	// The child registers its handle in its own effect, which runs before this one.
+	useEffect(() => {
+		if (isVisible) {
+			handles.current.get(activeId)?.focus();
+		}
+	}, [activeId, focusRequest, isVisible]);
+
 	function addTab() {
-		const tab: Tab = { id: nextId++, cwd: null, state: 'connecting', cols: 0, rows: 0 };
-		setTabs((current) => [...current, tab]);
+		const tab = newTab(tabs, null);
+		setTabs([...tabs, tab]);
 		setActiveId(tab.id);
+	}
+
+	function selectTab(id: number) {
+		setActiveId(id);
+		setFocusRequest((value) => value + 1);
 	}
 
 	function closeTab(id: number, event: React.MouseEvent) {
 		// The click would also select the tab being closed.
 		event.stopPropagation();
+		const index = tabs.findIndex((tab) => tab.id === id);
 		const rest = tabs.filter((tab) => tab.id !== id);
 		if (rest.length === 0) {
-			addTab();
-		} else if (id === activeId) {
-			setActiveId(rest[rest.length - 1].id);
+			const tab = newTab([], null);
+			setTabs([tab]);
+			setActiveId(tab.id);
+			return;
 		}
-		setTabs((current) => current.filter((tab) => tab.id !== id));
+		// The neighbour on the right takes the place of a closed active tab, like in a browser.
+		if (id === activeId) {
+			setActiveId(rest[Math.min(index, rest.length - 1)].id);
+		}
+		setTabs(rest);
+		setFocusRequest((value) => value + 1);
+	}
+
+	// A closed session starts again in the same tab: a new id remounts it with a new connection.
+	function reconnect() {
+		const id = nextId++;
+		setTabs(tabs.map((tab) => (tab.id === active.id ? { ...tab, id, state: 'connecting', reason: undefined } : tab)));
+		setActiveId(id);
 	}
 
 	function changeFont(delta: number) {
@@ -101,11 +145,11 @@ export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 			<div ref={frameRef} className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
 				<div className="flex items-stretch h-9 bg-base-200/60">
 					<div role="tablist" className="flex items-stretch min-w-0 overflow-x-auto">
-						{tabs.map((tab, index) => (
-							<div key={tab.id} role="tab" aria-selected={tab.id === active.id} className={`group flex shrink-0 items-center gap-2 max-w-56 pl-3 pr-1.5 text-sm border-r border-base-content/10 cursor-pointer ${tab.id === active.id ? 'bg-base-300 text-base-content border-t-2 border-t-primary' : 'text-base-content/60 hover:bg-base-300/50'}`} onClick={() => setActiveId(tab.id)}>
+						{tabs.map((tab) => (
+							<div key={tab.id} role="tab" aria-selected={tab.id === active.id} className={`group flex shrink-0 items-center gap-2 max-w-56 pl-3 pr-1.5 text-sm border-r border-r-base-content/10 border-t-2 cursor-pointer ${tab.id === active.id ? 'bg-base-300 text-base-content border-t-primary' : 'border-t-transparent text-base-content/60 hover:bg-base-300/50'}`} onClick={() => selectTab(tab.id)} onAuxClick={(event) => event.button === 1 && closeTab(tab.id, event)}>
 								<TbTerminal2 className={`size-4 shrink-0 ${tab.state === 'closed' ? 'text-error' : ''}`} />
-								<span className="font-mono truncate">{tabs.length > 1 ? `${title} (${index + 1})` : title}</span>
-								<button className={`btn btn-ghost btn-xs btn-square shrink-0 focus-visible:opacity-100 ${tab.id === active.id ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label={`Закрити сесію ${index + 1}`} onClick={(event) => closeTab(tab.id, event)}>
+								<span className="font-mono truncate">{tabs.length > 1 ? `${title} (${tab.number})` : title}</span>
+								<button className={`btn btn-ghost btn-xs btn-square shrink-0 focus-visible:opacity-100 ${tab.id === active.id ? '' : 'opacity-0 group-hover:opacity-100'}`} aria-label={`Закрити сесію ${tab.number}`} title="Закрити (або середня кнопка миші)" onClick={(event) => closeTab(tab.id, event)}>
 									<TbX className="size-3" />
 								</button>
 							</div>
@@ -146,6 +190,12 @@ export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 						<span aria-hidden="true" className={`status ${view.status}`} />
 						{active.state === 'closed' && active.reason ? `${view.label}: ${active.reason}` : view.label}
 					</span>
+					{active.state === 'closed' && (
+						<button className="btn btn-ghost btn-xs" onClick={reconnect}>
+							<TbPlugConnected className="size-3.5" />
+							Підключити знову
+						</button>
+					)}
 					<span>Оболонка від імені вашого користувача Linux; для адміністрування — sudo</span>
 					<span className="ml-auto">UTF-8</span>
 					<span className="tabular-nums">{`${active.cols} × ${active.rows}`}</span>

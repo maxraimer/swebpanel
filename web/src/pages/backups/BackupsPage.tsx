@@ -165,12 +165,12 @@ export default function BackupsPage() {
 
 	return (
 		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col gap-4 min-h-0">
-			<div className="stats stats-vertical md:stats-horizontal shrink-0 bg-base-300 border border-base-content/10">
+			<div className="grid grid-cols-2 2xl:grid-cols-4 gap-4 shrink-0">
 				{stats(data).map((stat) => (
-					<div key={stat.title} className="stat py-3">
-						<div className="stat-title">{stat.title}</div>
-						<div className="stat-value text-xl">{isPending ? <span className="skeleton h-7 w-32 inline-block" /> : stat.value}</div>
-						<div className={`stat-desc ${stat.tone}`}>{stat.description}</div>
+					<div key={stat.title} className="min-w-0 rounded-box border border-base-content/10 bg-base-300 px-4 py-3">
+						<div className="text-sm text-base-content/60">{stat.title}</div>
+						<div className="mt-1 text-xl font-semibold truncate">{isPending ? <span className="skeleton h-7 w-32 inline-block" /> : stat.value}</div>
+						<div className={`text-xs truncate ${stat.tone || 'text-base-content/50'}`} title={stat.description}>{stat.description}</div>
 					</div>
 				))}
 			</div>

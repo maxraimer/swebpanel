@@ -4,7 +4,7 @@ import type { Banned, FirewallRule, FirewallRuleRequest, FirewallStatus, PortEnt
 import { ApiException, conflict, notFound } from '../common/api-exception.js';
 import { commandLine } from '../common/plan.js';
 import { DatabaseService } from '../database/database.service.js';
-import { CommandError, CommandRunner } from '../system/command-runner.js';
+import { CommandRunner } from '../system/command-runner.js';
 import { listListeningSockets } from '../system/listening.js';
 import { LinuxAccounts } from '../system/linux-accounts.js';
 import { coversPort, mergeFamilies, parseUserRules, ruleArgs, ruleId } from './ufw-rules.js';
@@ -243,7 +243,7 @@ export class FirewallService {
 				return await readFile(file, 'utf8');
 			} catch (error) {
 				if ((error as NodeJS.ErrnoException).code === 'EACCES') {
-					throw new CommandError('ufw', 'Процес панелі не має прав root, щоб читати правила файрвола', null, '');
+					throw new ApiException(503, 'ROOT_REQUIRED', 'Процес панелі не має прав root, щоб читати правила файрвола');
 				}
 				return '';
 			}

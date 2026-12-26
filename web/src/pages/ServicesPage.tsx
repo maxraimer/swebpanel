@@ -97,7 +97,7 @@ function ServiceRow({ service }: { service: Service }) {
 					<span aria-hidden="true" className={`status ${view.status}`} />
 					<div className="min-w-0">
 						<div className="font-mono">{service.name}</div>
-						<div className="text-xs text-base-content/50 truncate">{service.description}</div>
+						<div className="text-xs text-base-content/50 truncate max-w-64" title={service.description}>{service.description}</div>
 					</div>
 				</div>
 			</td>
@@ -107,8 +107,8 @@ function ServiceRow({ service }: { service: Service }) {
 			<td>
 				<EnabledToggle service={service} />
 			</td>
-			<td className="text-base-content/70">{service.since ? formatSince(service.since) : '—'}</td>
-			<td className="text-right tabular-nums font-mono text-xs text-base-content/70">{service.pid ?? '—'}</td>
+			<td className="text-base-content/70 whitespace-nowrap">{service.since ? formatSince(service.since) : '—'}</td>
+			<td className="hidden xl:table-cell text-right tabular-nums font-mono text-xs text-base-content/70">{service.pid ?? '—'}</td>
 			<td className="text-right tabular-nums text-base-content/70">{service.cpu === undefined ? '—' : `${service.cpu}%`}</td>
 			<td className="text-right tabular-nums text-base-content/70">{service.memory === undefined ? '—' : formatMemory(service.memory)}</td>
 			<td>
@@ -147,14 +147,14 @@ export default function ServicesPage() {
 						<th>Стан</th>
 						<th>Автозапуск</th>
 						<th>Працює</th>
-						<th className="text-right">PID</th>
+						<th className="hidden xl:table-cell text-right">PID</th>
 						<th className="text-right">CPU</th>
 						<th className="text-right">Пам'ять</th>
 						<th className="w-28" />
 					</tr>
 				</thead>
 				<tbody>
-					{isPending && <SkeletonRows columns={8} />}
+					{isPending && <SkeletonRows columns={8} cellClassNames={[undefined, undefined, undefined, undefined, 'hidden xl:table-cell']} />}
 					{visible.map((service) => <ServiceRow key={service.name} service={service} />)}
 				</tbody>
 			</table>

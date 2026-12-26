@@ -178,11 +178,11 @@ function SettingsForm({ info }: { info: SettingsInfo }) {
 						</Field>
 						<Field label="Двофакторна автентифікація (TOTP)" hint="Код із застосунку-автентифікатора потрібен при вході в панель і для підтвердження дій з правами root: керування користувачами, файрволом, сервісами, конфігами">
 							<div className="flex flex-col gap-2 text-sm">
-								<div className="flex items-center gap-3">
+								<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 									<span className="badge badge-soft badge-success badge-sm">Обов'язкова</span>
 									{info.totpConfiguredAt && <span className="text-xs text-base-content/50">{`застосунок підключено ${formatDate(info.totpConfiguredAt)}`}</span>}
 								</div>
-								<div className="flex gap-2">
+								<div className="flex flex-wrap gap-2">
 									<Link to="/settings/totp" className="btn btn-neutral btn-xs">Підключити інший пристрій</Link>
 									<Link to="/settings/recovery-codes" className={`btn btn-xs ${info.recoveryCodesLeft <= 2 ? 'btn-warning btn-soft' : 'btn-neutral'}`}>{`Резервні коди (${info.recoveryCodesLeft} з 10)`}</Link>
 								</div>
@@ -235,7 +235,7 @@ function SettingsForm({ info }: { info: SettingsInfo }) {
 							</div>
 						</Field>
 						<Field label="Перевірка" hint="Надішле тестове повідомлення з тими даними, що зараз у формі (без збереження)">
-							<div className="flex gap-2">
+							<div className="flex flex-wrap gap-2">
 								<button type="button" className="btn btn-neutral btn-xs" disabled={test.isPending} onClick={sendTest}>
 									{test.isPending && <span className="loading loading-spinner loading-xs" />}
 									Надіслати тестове сповіщення

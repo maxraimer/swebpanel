@@ -8,6 +8,8 @@ export const apiErrorCodeSchema = z.enum([
 	'CONFLICT',
 	'VALIDATION_FAILED',
 	'RATE_LIMITED',
+	// The panel's process is not root (a development run): the action cannot work here.
+	'ROOT_REQUIRED',
 	'INTERNAL',
 ]);
 

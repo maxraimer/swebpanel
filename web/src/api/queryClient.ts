@@ -8,7 +8,7 @@ const maxRetries = 2;
 // Queries only: actions (mutations) are never retried, a restart must not run twice.
 function shouldRetry(failureCount: number, error: Error): boolean {
 	// The answer will not change on a retry.
-	if (error instanceof ApiError && error.statusCode < 500) return false;
+	if (error instanceof ApiError && (error.statusCode < 500 || error.code === 'ROOT_REQUIRED')) return false;
 	if (error instanceof InvalidResponseError) return false;
 
 	return failureCount < maxRetries;
@@ -19,6 +19,10 @@ function notifyError(notify: (notification: NotificationInput) => void, error: E
 	if (error instanceof ApiError) {
 		// The TOTP dialog was closed, or the browser is going to the sign-in page: nothing to report.
 		if (error.code === 'ELEVATION_REQUIRED' || error.code === 'UNAUTHENTICATED') {
+			return;
+		}
+		if (error.code === 'ROOT_REQUIRED') {
+			notify({ type: 'error', title: 'Потрібні права root', message: error.message });
 			return;
 		}
 		if (error.code === 'FORBIDDEN') {
