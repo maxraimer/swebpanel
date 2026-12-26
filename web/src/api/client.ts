@@ -11,11 +11,13 @@ interface Schema<T> {
 
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
 	try {
+		// A Blob (an upload) goes as is and may take as long as it needs.
+		const isRaw = body instanceof Blob;
 		return await fetch(`/api${path}`, {
 			method,
-			headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-			body: body === undefined ? undefined : JSON.stringify(body),
-			signal: AbortSignal.timeout(timeoutMs),
+			headers: body === undefined ? undefined : { 'Content-Type': isRaw ? 'application/octet-stream' : 'application/json' },
+			body: body === undefined ? undefined : isRaw ? body : JSON.stringify(body),
+			signal: isRaw ? undefined : AbortSignal.timeout(timeoutMs),
 		});
 	} catch (error) {
 		// fetch rejects only when there is no answer at all.
@@ -98,6 +100,11 @@ export function apiPost<T>(path: string, body?: unknown, schema?: Schema<T>): Pr
 
 export function apiPut(path: string, body: unknown) {
 	return apiSend('PUT', path, body);
+}
+
+// The file is the request body (PUT); 2FA is asked for like for any other request.
+export function apiUpload(path: string, file: Blob) {
+	return apiSend('PUT', path, file);
 }
 
 export function apiPatch(path: string, body: unknown) {

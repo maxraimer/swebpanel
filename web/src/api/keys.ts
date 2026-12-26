@@ -22,4 +22,6 @@ export const queryKeys = {
 	databases: ['databases'],
 	backups: ['backups'],
 	terminalUsers: ['terminal-users'],
+	folder: (path: string) => ['files', 'folder', path],
+	fileContent: (path: string) => ['files', 'content', path],
 };

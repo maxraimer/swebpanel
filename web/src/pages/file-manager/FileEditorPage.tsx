@@ -1,132 +1,167 @@
+import { useEffect, useState } from 'react';
 import type { IconType } from 'react-icons';
-import { TbArrowLeft, TbBrandJavascript, TbEye, TbPencil, TbChevronDown, TbChevronRight, TbDeviceFloppy, TbFile, TbFileText, TbFolderFilled, TbFolderOpen, TbGitBranch, TbJson, TbSearch, TbSettings, TbX } from 'react-icons/tb';
-import { Link, useSearchParams } from 'react-router';
+import { TbAlertTriangle, TbArrowLeft, TbDeviceFloppy, TbDownload, TbEye, TbFileOff, TbPencil, TbRefresh } from 'react-icons/tb';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import type { FileContent } from 'swebpanel-shared';
+import { ApiError } from '../../api/ApiError';
+import { downloadUrl, useFileContent, useFolder, useSaveFile } from '../../api/files';
+import CodeArea from '../../components/CodeArea';
+import { useConfirm } from '../../components/confirm/context';
+import { useNotify } from '../../components/notifications/context';
+import EmptyState from '../../components/states/EmptyState';
+import ErrorState from '../../components/states/ErrorState';
+import { formatBytes } from '../../utils/format';
+import { editorUrl, entryIcon, folderUrl, isFolderLike, joinPath, languageOf, nameOf, parentOf } from './fileTypes';
 
-// Design-only: static file content and a tiny highlighter for the mockup.
-// The real editor will be Monaco (the VS Code editor) or CodeMirror 6.
-interface TreeItem {
-	name: string;
-	type: 'folder' | 'file';
-	depth: number;
-	isOpen?: boolean;
-	isActive?: boolean;
-	isDimmed?: boolean;
-}
-
-const tree: TreeItem[] = [
-	{ name: 'assets', type: 'folder', depth: 0 },
-	{ name: 'config', type: 'folder', depth: 0, isOpen: true },
-	{ name: 'app.json', type: 'file', depth: 1 },
-	{ name: 'nginx.conf', type: 'file', depth: 1 },
-	{ name: 'node_modules', type: 'folder', depth: 0, isDimmed: true },
-	{ name: 'public', type: 'folder', depth: 0 },
-	{ name: '.env', type: 'file', depth: 0 },
-	{ name: 'index.js', type: 'file', depth: 0, isActive: true },
-	{ name: 'package.json', type: 'file', depth: 0 },
-	{ name: 'README.md', type: 'file', depth: 0 },
-];
-
-const tabs = [
-	{ name: 'index.js', isActive: true, isModified: true },
-	{ name: 'package.json', isActive: false, isModified: false },
-	{ name: 'app.json', isActive: false, isModified: false },
-];
-
-const code = `import express from 'express';
-import { Pool } from 'pg';
-
-// Database connection (DATABASE_URL comes from .env)
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const app = express();
-const port = Number(process.env.PORT ?? 4000);
-
-app.use(express.json());
-
-app.get('/api/health', async (req, res) => {
-  const { rows } = await pool.query('SELECT 1 AS ok');
-  res.json({ status: 'ok', db: rows[0].ok === 1 });
-});
-
-app.get('/api/projects', async (req, res) => {
-  const { rows } = await pool.query('SELECT id, name, domain FROM projects ORDER BY name');
-  res.json(rows);
-});
-
-app.listen(port, '127.0.0.1', () => {
-  console.log(\`API listening on http://127.0.0.1:\${port}\`);
-});`;
-
-const activeLine = 12;
-
-const keywords = new Set(['import', 'from', 'const', 'let', 'async', 'await', 'return', 'new', 'true', 'false', 'null']);
-const tokenPattern = /(\/\/.*$)|('[^']*'|"[^"]*"|`[^`]*`)|(\b\d+\b)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|(\s+|.)/g;
-
-function highlight(line: string): { text: string; className: string }[] {
-	const tokens: { text: string; className: string }[] = [];
-	for (const match of line.matchAll(tokenPattern)) {
-		const [text, comment, string, number, call, word] = match;
-		let className = '';
-		if (comment) {
-			className = 'text-base-content/40 italic';
-		} else if (string) {
-			className = 'text-success';
-		} else if (number) {
-			className = 'text-warning';
-		} else if (call) {
-			className = 'text-info';
-		} else if (word && keywords.has(word)) {
-			className = 'text-secondary';
-		}
-		tokens.push({ text, className });
-	}
-	return tokens;
-}
-
-const fileIcons: Record<string, IconType> = {
-	js: TbBrandJavascript,
-	json: TbJson,
-	md: TbFileText,
-	env: TbSettings,
-	conf: TbSettings,
-};
-
-function FileIcon({ name, className }: { name: string; className: string }) {
-	const Icon = fileIcons[name.split('.').pop() ?? ''] ?? TbFile;
+function EntryIcon({ icon: Icon, className }: { icon: IconType; className: string }) {
 	return <Icon className={className} />;
 }
 
-function TreeRow({ item }: { item: TreeItem }) {
-	const isFolder = item.type === 'folder';
-	const Chevron = item.isOpen ? TbChevronDown : TbChevronRight;
-	const FolderIcon = item.isOpen ? TbFolderOpen : TbFolderFilled;
+// The other files of the folder, to switch between a project's configs quickly.
+function Siblings({ directory, current, onOpen }: { directory: string; current: string; onOpen: (url: string) => void }) {
+	const folder = useFolder(directory);
+	const entries = (folder.data?.entries ?? []).toSorted((a, b) => Number(isFolderLike(b)) - Number(isFolderLike(a)) || a.name.localeCompare(b.name, 'uk', { numeric: true }));
 
 	return (
-		<li>
-			<button className={`flex items-center gap-1.5 w-full h-6 pr-2 text-left text-sm rounded-field ${item.isActive ? 'bg-primary/20 text-base-content' : 'hover:bg-base-content/5'} ${item.isDimmed ? 'text-base-content/40' : ''}`} style={{ paddingLeft: `${0.5 + item.depth * 0.75}rem` }}>
-				{isFolder ? <Chevron className="size-3.5 shrink-0 text-base-content/50" /> : <span className="size-3.5 shrink-0" />}
-				{isFolder ? <FolderIcon className="size-4 shrink-0 text-warning" /> : <FileIcon name={item.name} className="size-4 shrink-0 text-base-content/60" />}
-				<span className="truncate">{item.name}</span>
-			</button>
-		</li>
+		<aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-base-content/10" aria-label="Файли теки">
+			<div className="px-3 h-9 flex items-center text-xs font-semibold uppercase tracking-wide text-base-content/50">Тека</div>
+			<div className="px-3 pb-1 text-xs font-semibold font-mono truncate" title={directory}>{nameOf(directory)}</div>
+			<ul className="flex-1 min-h-0 overflow-auto px-1 pb-2">
+				{folder.isPending && <li className="px-2 py-1"><span className="skeleton h-3 w-32 block" /></li>}
+				{entries.map((entry) => {
+					const path = joinPath(directory, entry.name);
+					const isFolder = isFolderLike(entry);
+					const isActive = path === current;
+					const itemClass = `flex items-center gap-1.5 w-full h-6 px-2 text-left text-sm rounded-field ${isActive ? 'bg-primary/20 text-base-content' : 'hover:bg-base-content/5'} ${entry.name.startsWith('.') ? 'text-base-content/60' : ''}`;
+					return (
+						<li key={entry.name}>
+							<button className={itemClass} title={entry.name} onClick={() => !isActive && onOpen(isFolder ? folderUrl(path) : editorUrl(path))}>
+								<EntryIcon icon={entryIcon(entry)} className={`size-4 shrink-0 ${isFolder ? 'text-warning' : 'text-base-content/60'}`} />
+								<span className="truncate">{entry.name}</span>
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+		</aside>
 	);
 }
 
-export default function FileEditorPage() {
-	const [searchParams] = useSearchParams();
-	const path = searchParams.get('path') ?? '/var/www/example.com/index.js';
+function Unreadable({ file }: { file: FileContent }) {
+	const description = file.isBinary ? 'Це двійковий файл (зображення, архів, база даних…): його можна лише завантажити' : `Файл має ${formatBytes(file.size)}, редактор відкриває файли до 2 МБ. Великі логи зручніше дивитися в терміналі (less, tail)`;
+	const action = (
+		<a href={downloadUrl(file.path)} download className="btn btn-neutral btn-sm">
+			<TbDownload className="size-4" />
+			Завантажити
+		</a>
+	);
+	return <EmptyState icon={TbFileOff} title={file.isBinary ? 'Не текстовий файл' : 'Завеликий файл'} description={description} action={action} />;
+}
+
+function Editor({ path, isReadOnly }: { path: string; isReadOnly: boolean }) {
+	const file = useFileContent(path);
+	const save = useSaveFile();
+	const navigate = useNavigate();
+	const confirm = useConfirm();
+	const notify = useNotify();
+	// What was typed; null — the same as on disk.
+	const [draft, setDraft] = useState<string | null>(null);
+	const directory = parentOf(path);
+	const name = nameOf(path);
 	const segments = path.split('/').filter(Boolean);
-	const directory = `/${segments.slice(0, -1).join('/')}`;
-	const lines = code.split('\n');
-	const isReadOnly = searchParams.get('mode') === 'view';
-	const editUrl = `/file-manager/edit?path=${encodeURIComponent(path)}`;
+	const loaded = file.data;
+	const value = draft ?? loaded?.content ?? '';
+	const isDirty = loaded !== undefined && draft !== null && draft !== loaded.content;
+	const isConflict = save.error instanceof ApiError && save.error.code === 'CONFLICT';
+
+	// Closing the browser tab with unsaved changes asks first.
+	useEffect(() => {
+		if (!isDirty) {
+			return;
+		}
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [isDirty]);
+
+	async function leave(url: string) {
+		if (isDirty && !await confirm({ title: 'Закрити без збереження?', message: `Зміни у ${name} буде втрачено.`, confirmLabel: 'Закрити' })) {
+			return;
+		}
+		void navigate(url);
+	}
+
+	// expectedModified: null overwrites whatever is on disk now.
+	function store(expectedModified: string | null) {
+		if (!loaded || isReadOnly) {
+			return;
+		}
+		const content = value;
+		save.mutate({ path, content, expectedModified }, {
+			onSuccess: (saved) => {
+				setDraft((current) => (current === saved.content ? null : current));
+				notify({ type: 'success', title: `${name} збережено` });
+			},
+		});
+	}
+
+	async function reloadFromDisk() {
+		if (!await confirm({ title: 'Відкрити версію з диска?', message: 'Ваші незбережені зміни буде втрачено. Щоб їх зберегти, спершу скопіюйте текст.', confirmLabel: 'Відкрити з диска' })) {
+			return;
+		}
+		save.reset();
+		setDraft(null);
+		void file.refetch();
+	}
+
+	function handleKeyDown(event: React.KeyboardEvent) {
+		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+			event.preventDefault();
+			if (isDirty && !save.isPending) {
+				store(loaded?.modified ?? null);
+			}
+		}
+	}
+
+	let body: React.ReactNode;
+	if (file.isPending) {
+		body = (
+			<div className="flex flex-col gap-2 p-4">
+				{Array.from({ length: 12 }, (_, index) => <span key={index} className="skeleton h-3 block" style={{ width: `${30 + ((index * 37) % 60)}%` }} />)}
+			</div>
+		);
+	} else if (file.isError) {
+		body = <ErrorState title="Не вдалося відкрити файл" message={file.error.message} onRetry={() => void file.refetch()} />;
+	} else if (file.data.isBinary || file.data.isTooLarge) {
+		body = <Unreadable file={file.data} />;
+	} else {
+		body = <CodeArea value={value} label={`Вміст ${name}`} readOnly={isReadOnly} onChange={setDraft} />;
+	}
+
+	const lineEnding = value.includes('\r\n') ? 'CRLF' : 'LF';
+	const status = isReadOnly ? <span className="text-info">Лише читання</span> : isDirty ? <span className="text-warning">● Не збережено</span> : <span>Збережено</span>;
+	const saveButton = isReadOnly
+		? (
+				<Link to={editorUrl(path)} className="btn btn-neutral btn-sm">
+					<TbPencil className="size-4" />
+					Редагувати
+				</Link>
+			)
+		: (
+				<button className="btn btn-primary btn-sm" disabled={!isDirty || save.isPending} onClick={() => store(loaded?.modified ?? null)}>
+					{save.isPending ? <span className="loading loading-spinner loading-xs" /> : <TbDeviceFloppy className="size-4" />}
+					Зберегти
+					<kbd className="kbd kbd-xs bg-transparent border-primary-content/30 text-primary-content/80">Ctrl S</kbd>
+				</button>
+			);
 
 	return (
-		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0">
+		<div className="bg-base-200 border-base-300 rounded-box h-full border p-4 flex flex-col min-h-0" onKeyDown={handleKeyDown}>
 			<div className="flex flex-col flex-1 min-h-0 rounded-box border border-base-content/10 bg-base-300 overflow-hidden">
 				<header className="flex items-center gap-3 p-2 bg-base-200/60">
-					<Link to={`/file-manager?path=${encodeURIComponent(directory)}`} className="btn btn-neutral btn-sm btn-square" aria-label="Назад до файлового менеджера" title="Назад до файлового менеджера">
+					<button className="btn btn-neutral btn-sm btn-square" aria-label="Назад до файлового менеджера" title="Назад до файлового менеджера" onClick={() => void leave(folderUrl(directory))}>
 						<TbArrowLeft className="size-4" />
-					</Link>
+					</button>
 					{isReadOnly && (
 						<span className="badge badge-soft badge-info badge-sm shrink-0">
 							<TbEye className="size-3.5" />
@@ -135,93 +170,63 @@ export default function FileEditorPage() {
 					)}
 					<nav className="breadcrumbs flex-1 min-w-0 py-0 font-mono text-sm" aria-label="Шлях до файлу">
 						<ul>
+							<li><button className="text-base-content/50 hover:underline" onClick={() => void leave(folderUrl('/'))}>/</button></li>
 							{segments.map((segment, index) => (
 								<li key={`${index}-${segment}`}>
-									{index === segments.length - 1 ? <span className="text-base-content">{segment}</span> : <Link to={`/file-manager?path=${encodeURIComponent(`/${segments.slice(0, index + 1).join('/')}`)}`} className="text-base-content/50">{segment}</Link>}
+									{index === segments.length - 1 ? <span className="text-base-content">{segment}</span> : <button className="text-base-content/50 hover:underline" onClick={() => void leave(folderUrl(`/${segments.slice(0, index + 1).join('/')}`))}>{segment}</button>}
 								</li>
 							))}
 						</ul>
 					</nav>
-					<button className="btn btn-neutral btn-sm btn-square" aria-label="Пошук і заміна" title="Пошук і заміна (Ctrl+F)">
-						<TbSearch className="size-4" />
-					</button>
-					{isReadOnly
-						? (
-								<Link to={editUrl} className="btn btn-neutral btn-sm">
-									<TbPencil className="size-4" />
-									Редагувати
-								</Link>
-							)
-						: (
-								<button className="btn btn-primary btn-sm">
-									<TbDeviceFloppy className="size-4" />
-									Зберегти
-									<kbd className="kbd kbd-xs bg-transparent border-primary-content/30 text-primary-content/80">Ctrl S</kbd>
-								</button>
-							)}
+					<a href={downloadUrl(path)} download className="btn btn-neutral btn-sm btn-square" aria-label="Завантажити файл" title="Завантажити файл">
+						<TbDownload className="size-4" />
+					</a>
+					{saveButton}
 				</header>
 
-				<div className="flex flex-1 min-h-0">
-					<aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-base-content/10" aria-label="Провідник">
-						<div className="flex items-center justify-between px-3 h-9 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-							Провідник
-						</div>
-						<div className="px-3 pb-1 text-xs font-semibold font-mono truncate">{segments.at(-2) ?? '/'}</div>
-						<ul className="flex-1 min-h-0 overflow-auto px-1 pb-2">
-							{tree.map((item) => <TreeRow key={`${item.depth}-${item.name}`} item={item} />)}
-						</ul>
-					</aside>
-
-					<div className="flex flex-col flex-1 min-w-0">
-						<div role="tablist" className="flex items-end h-9 bg-base-200/60 overflow-x-auto">
-							{tabs.map((tab) => (
-								<div key={tab.name} role="tab" aria-selected={tab.isActive} className={`group flex shrink-0 items-center gap-2 h-full pl-3 pr-1.5 text-sm border-r border-base-content/10 cursor-pointer ${tab.isActive ? 'bg-base-300 text-base-content border-t-2 border-t-primary' : 'text-base-content/60 hover:bg-base-300/50'}`}>
-									<FileIcon name={tab.name} className="size-4 text-base-content/60" />
-									<span>{tab.name}</span>
-									<button className="btn btn-ghost btn-xs btn-square" aria-label={`Закрити ${tab.name}`}>
-										{tab.isModified && !isReadOnly ? <span className="size-2 rounded-full bg-base-content/70 group-hover:hidden" /> : null}
-										<TbX className={`size-3 ${tab.isModified && !isReadOnly ? 'hidden group-hover:block' : 'opacity-0 group-hover:opacity-100'}`} />
-									</button>
-								</div>
-							))}
-						</div>
-
-						<div className="flex-1 min-h-0 overflow-auto py-2 font-mono text-sm leading-6">
-							{lines.map((line, index) => {
-								const number = index + 1;
-								const isActive = number === activeLine;
-								return (
-									<div key={number} className={`flex ${isActive ? 'bg-base-content/5' : ''}`}>
-										<span className={`w-14 shrink-0 pr-4 text-right select-none tabular-nums ${isActive ? 'text-base-content/80' : 'text-base-content/30'}`}>{number}</span>
-										<span className="whitespace-pre">
-											{highlight(line).map((token, tokenIndex) => <span key={tokenIndex} className={token.className}>{token.text}</span>)}
-											{isActive && !isReadOnly && <span className="inline-block w-0.5 h-5 align-text-bottom bg-primary animate-pulse" />}
-										</span>
-									</div>
-								);
-							})}
+				{isConflict && (
+					<div role="alert" className="alert alert-warning alert-soft rounded-none py-2">
+						<TbAlertTriangle className="size-5" />
+						<span className="text-sm">Файл на диску змінився після того, як ви його відкрили (деплой, інша вкладка чи хтось у терміналі).</span>
+						<div className="flex gap-2">
+							<button className="btn btn-sm btn-ghost" onClick={() => void reloadFromDisk()}>
+								<TbRefresh className="size-4" />
+								Відкрити з диска
+							</button>
+							<button className="btn btn-sm btn-warning" onClick={() => store(null)}>Перезаписати</button>
 						</div>
 					</div>
+				)}
+
+				<div className="flex flex-1 min-h-0">
+					<Siblings directory={directory} current={path} onOpen={(url) => void leave(url)} />
+					<div className="flex flex-col flex-1 min-w-0">{body}</div>
 				</div>
 
-				<footer className={`flex items-center gap-4 px-3 h-7 text-xs text-base-content/70 ${isReadOnly ? 'bg-base-content/5' : 'bg-primary/15'}`}>
-					<span className="flex items-center gap-1">
-						<TbGitBranch className="size-3.5" />
-						main
-					</span>
-					{isReadOnly ? <span className="text-info">Лише читання</span> : <span className="text-warning">● Не збережено</span>}
-					<span className="ml-auto tabular-nums">
-						{'Рядок '}
-						{activeLine}
-						{', стовпець 54'}
-					</span>
-					<span>Пробіли: 2</span>
-					<span>UTF-8</span>
-					<span>LF</span>
-					<span>JavaScript</span>
-					<span className="font-mono">deploy · -rw-r--r--</span>
+				<footer className={`flex items-center gap-4 px-3 h-7 text-xs text-base-content/70 ${isReadOnly || !isDirty ? 'bg-base-content/5' : 'bg-primary/15'}`}>
+					{status}
+					{loaded && <span className="tabular-nums">{`${value.split('\n').length} рядків · ${formatBytes(new TextEncoder().encode(value).length)}`}</span>}
+					<span className="ml-auto">UTF-8</span>
+					<span>{lineEnding}</span>
+					<span>{languageOf(name)}</span>
+					{loaded && <span className="font-mono">{`${loaded.owner} · ${loaded.mode}`}</span>}
 				</footer>
 			</div>
 		</div>
 	);
+}
+
+export default function FileEditorPage() {
+	const [searchParams] = useSearchParams();
+	const path = searchParams.get('path');
+	if (path === null || !path.startsWith('/')) {
+		const action = <Link to="/file-manager" className="btn btn-neutral btn-sm">Відкрити файловий менеджер</Link>;
+		return (
+			<div className="bg-base-200 border-base-300 rounded-box h-full border p-4">
+				<EmptyState icon={TbFileOff} title="Файл не вибрано" description="Відкрийте файл у файловому менеджері" action={action} />
+			</div>
+		);
+	}
+	// A new file is a new editor: nothing typed carries over.
+	return <Editor key={path} path={path} isReadOnly={searchParams.get('mode') === 'view'} />;
 }

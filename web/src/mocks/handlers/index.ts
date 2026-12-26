@@ -11,8 +11,10 @@ import { jobsHandlers } from './jobs';
 import { projectsHandlers } from './projects';
 import { sshHandlers } from './ssh';
 import { usersHandlers } from './users';
+import { filesHandlers } from './files';
+import { terminalHandlers } from './terminal';
 
-export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers, ...dashboardHandlers, ...jobsHandlers, ...projectsHandlers, ...databasesHandlers, ...backupsHandlers];
+export const handlers = [...authHandlers, ...servicesHandlers, ...usersHandlers, ...sshHandlers, ...firewallHandlers, ...logsHandlers, ...settingsHandlers, ...dashboardHandlers, ...jobsHandlers, ...projectsHandlers, ...databasesHandlers, ...backupsHandlers, ...filesHandlers, ...terminalHandlers];
 
 interface UnhandledFrame {
 	frame: { protocol: string; data: unknown };

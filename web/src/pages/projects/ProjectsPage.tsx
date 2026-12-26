@@ -191,7 +191,7 @@ function ProjectCard({ project }: { project: Project }) {
 					</>
 				)}
 				<IconButton label="Термінал" icon={TbTerminal2} to={`/terminal?cwd=${encodeURIComponent(project.directory)}`} />
-				<IconButton label="Файли" icon={TbFolder} to={`/files?path=${encodeURIComponent(project.directory)}`} />
+				<IconButton label="Файли" icon={TbFolder} to={`/file-manager?path=${encodeURIComponent(project.directory)}`} />
 				{project.unit && <IconButton label="Журнал" icon={TbLogs} to={`/logs?source=${encodeURIComponent(project.unit.replace(/\.service$/, ''))}`} />}
 				{project.repo && (
 					<button className="btn btn-neutral btn-xs ml-auto" disabled={deploy.isPending} onClick={() => deploy.mutate(project.name, { onSuccess: ({ jobId }) => void navigate(`/jobs/${jobId}`) })}>
