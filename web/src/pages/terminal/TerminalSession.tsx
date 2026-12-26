@@ -13,6 +13,7 @@ export interface TerminalHandle {
 
 interface TerminalSessionProps {
 	cwd: string | null;
+	ticket: string | null;
 	fontSize: number;
 	isActive: boolean;
 	onState: (state: ConnectionState, reason?: string) => void;
@@ -33,10 +34,13 @@ function themeColor(variable: string, fallback: string): string {
 	return `rgb(${r}, ${g}, ${b})`;
 }
 
-function socketUrl(cols: number, rows: number, cwd: string | null): string {
+function socketUrl(cols: number, rows: number, cwd: string | null, ticket: string | null): string {
 	const params = new URLSearchParams({ cols: String(cols), rows: String(rows) });
 	if (cwd) {
 		params.set('cwd', cwd);
+	}
+	if (ticket) {
+		params.set('ticket', ticket);
 	}
 	return `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/api/terminal?${params.toString()}`;
 }
@@ -48,7 +52,7 @@ const closeReasons: Record<number, string> = {
 
 // One shell: an xterm.js screen connected to /api/terminal. Kept mounted while hidden,
 // so switching tabs keeps the session.
-export default function TerminalSession({ cwd, fontSize, isActive, onState, onSize, handleRef }: TerminalSessionProps) {
+export default function TerminalSession({ cwd, ticket, fontSize, isActive, onState, onSize, handleRef }: TerminalSessionProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const terminalRef = useRef<Terminal | null>(null);
 	const fitRef = useRef<FitAddon | null>(null);
@@ -82,7 +86,7 @@ export default function TerminalSession({ cwd, fontSize, isActive, onState, onSi
 		terminalRef.current = terminal;
 		fitRef.current = fit;
 
-		const socket = new WebSocket(socketUrl(terminal.cols, terminal.rows, cwd));
+		const socket = new WebSocket(socketUrl(terminal.cols, terminal.rows, cwd, ticket));
 		socket.binaryType = 'arraybuffer';
 		callbacks.current.onState('connecting');
 		callbacks.current.onSize(terminal.cols, terminal.rows);
@@ -124,7 +128,7 @@ export default function TerminalSession({ cwd, fontSize, isActive, onState, onSi
 		};
 		// fontSize is applied below without reconnecting.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [cwd]);
+	}, [cwd, ticket]);
 
 	useEffect(() => {
 		const terminal = terminalRef.current;

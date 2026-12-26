@@ -38,7 +38,8 @@ function placeBelow(button: HTMLElement, count: number): MenuPosition | null {
 
 // The "⋯" menu of a table row. Rendered in a portal with fixed positioning, so the scrollable
 // table cannot clip it; opens upwards when there is no room below.
-export default function ActionsMenu({ label, items, revealOnHover = false }: { label: string; items: MenuEntry[]; revealOnHover?: boolean }) {
+// `icon` and `title` change the trigger (default: "⋯", «Інші дії»).
+export default function ActionsMenu({ label, items, revealOnHover = false, icon: TriggerIcon = TbDots, title = 'Інші дії' }: { label: string; items: MenuEntry[]; revealOnHover?: boolean; icon?: IconType; title?: string }) {
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const menuRef = useRef<HTMLUListElement>(null);
 	const [position, setPosition] = useState<MenuPosition | null>(null);
@@ -113,8 +114,8 @@ export default function ActionsMenu({ label, items, revealOnHover = false }: { l
 
 	return (
 		<>
-			<button ref={buttonRef} className={`btn btn-ghost btn-xs btn-square ${visibility}`} aria-label={label} title="Інші дії" aria-haspopup="menu" aria-expanded={position !== null} onClick={toggle}>
-				<TbDots className="size-4" />
+			<button ref={buttonRef} className={`btn btn-ghost btn-xs btn-square ${visibility}`} aria-label={label} title={title} aria-haspopup="menu" aria-expanded={position !== null} onClick={toggle}>
+				<TriggerIcon className="size-4" />
 			</button>
 
 			{position && createPortal(

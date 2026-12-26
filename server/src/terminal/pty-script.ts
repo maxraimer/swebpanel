@@ -1,4 +1,4 @@
-// Runs a login shell in a pseudo-terminal, as the panel user who opened it. python3's pty module:
+// Runs a login shell in a pseudo-terminal, as the panel user who opened it (or, with a ticket, as another account). python3's pty module:
 // no native Node module to build. stdin goes to the terminal, its output to stdout; fd 3 takes
 // control lines ({"cols":…,"rows":…}). Arguments: login, cols, rows, starting directory.
 export const ptyScript = String.raw`
@@ -18,8 +18,8 @@ if pid == 0:
             os.setgid(user.pw_gid)
             os.setuid(user.pw_uid)
         elif os.geteuid() != user.pw_uid:
-            os.write(2, b'The panel is not running as root: it can open a shell only for its own user.\r\n')
-            os._exit(1)
+            # Not root (a development run): sudo switches, asking the user for their own password.
+            os.execve('/usr/bin/sudo', ['sudo', '-i', '-u', login], {'TERM': 'xterm-256color', 'LANG': 'C.UTF-8', 'PATH': '/usr/sbin:/usr/bin:/sbin:/bin'})
         try:
             os.chdir(cwd)
         except OSError:

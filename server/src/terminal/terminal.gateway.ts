@@ -13,6 +13,7 @@ import { SessionsRepository } from '../auth/sessions.repository.js';
 import { SettingsStore } from '../settings/settings.store.js';
 import { CommandRunner } from '../system/command-runner.js';
 import { ptyScript } from './pty-script.js';
+import { TerminalAccess } from './terminal-access.service.js';
 
 export const terminalPath = '/api/terminal';
 
@@ -27,6 +28,8 @@ const querySchema = z.object({
 	rows: size.default(32),
 	// Where the shell starts (the file manager's "open terminal here"); home when missing or wrong.
 	cwd: z.string().startsWith('/').max(4096).refine((value) => !value.includes('\0')).default('~'),
+	// From POST /api/terminal/ticket: a shell as another account.
+	ticket: z.string().max(64).optional(),
 });
 
 function parseJson(text: string): unknown {
@@ -54,6 +57,7 @@ export class TerminalGateway implements OnApplicationBootstrap, OnModuleDestroy 
 		private readonly settings: SettingsStore,
 		private readonly runner: CommandRunner,
 		private readonly audit: AuditService,
+		private readonly access: TerminalAccess,
 	) {}
 
 	onApplicationBootstrap() {
@@ -81,7 +85,16 @@ export class TerminalGateway implements OnApplicationBootstrap, OnModuleDestroy 
 				reject(socket, session?.state === 'active' ? 400 : 401, session?.state === 'active' ? 'Bad Request' : 'Unauthorized');
 				return;
 			}
-			this.server.handleUpgrade(request, socket, head, (ws) => this.open(ws, session.id, session.login, query.data));
+			let login = session.login;
+			if (query.data.ticket !== undefined) {
+				const as = this.access.redeem(query.data.ticket, session.id);
+				if (as === null) {
+					reject(socket, 403, 'Forbidden');
+					return;
+				}
+				login = as;
+			}
+			this.server.handleUpgrade(request, socket, head, (ws) => this.open(ws, session.id, session.login, login, query.data));
 		});
 	}
 
@@ -92,10 +105,10 @@ export class TerminalGateway implements OnApplicationBootstrap, OnModuleDestroy 
 		this.server.close();
 	}
 
-	private open(ws: WebSocket, sessionId: string, login: string, query: z.infer<typeof querySchema>) {
+	private open(ws: WebSocket, sessionId: string, panelUser: string, login: string, query: z.infer<typeof querySchema>) {
 		const child = this.runner.spawnInteractive('python3', ['-I', '-c', ptyScript, login, String(query.cols), String(query.rows), query.cwd]);
 		const control = child.stdio[3] as Writable;
-		this.audit.record(login, 'Відкрив термінал', true, `terminal:${query.cwd}`);
+		this.audit.record(panelUser, login === panelUser ? 'Відкрив термінал' : `Відкрив термінал від імені ${login}`, true, `terminal:${login}:${query.cwd}`);
 
 		const send = (chunk: Buffer) => {
 			if (ws.readyState === ws.OPEN) {

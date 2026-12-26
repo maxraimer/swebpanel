@@ -20,3 +20,4 @@ export * from './project.js';
 export * from './database.js';
 export * from './backup.js';
 export * from './files.js';
+export * from './terminal.js';

@@ -21,4 +21,5 @@ export const queryKeys = {
 	projectSuggestion: ['projects', 'suggestion'],
 	databases: ['databases'],
 	backups: ['backups'],
+	terminalUsers: ['terminal-users'],
 };
