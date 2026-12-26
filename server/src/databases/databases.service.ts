@@ -1,19 +1,26 @@
+import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chown, open, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { chown, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { CreateDatabaseRequest, CreatedDatabase, Database, Databases, DbEngine, DbServer, Preview } from 'swebpanel-shared';
 import { dbNameSchema } from 'swebpanel-shared';
 import { conflict, notFound, validationFailed } from '../common/api-exception.js';
+import type { Env } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
 import { readProject, readProjects } from '../projects/project-record.js';
 import { CommandRunner } from '../system/command-runner.js';
 import { LinuxAccounts } from '../system/linux-accounts.js';
 import { Systemd } from '../system/systemd.js';
+import { MongoAdmin } from './mongo-admin.js';
 
-const systemDatabases = new Set(['information_schema', 'mysql', 'performance_schema', 'sys', 'postgres']);
-const sqliteRoots = ['/var/www', '/srv'];
+const systemDatabases = new Set(['information_schema', 'mysql', 'performance_schema', 'sys', 'postgres', 'admin', 'config', 'local']);
+const defaultSqliteRoots = ['/var/www', '/srv'];
+const engineTitles: Record<DbEngine, string> = { postgres: 'PostgreSQL', mysql: 'MySQL', mongo: 'MongoDB' };
 const sqliteExtensions = /\.(db|sqlite|sqlite3)$/;
+const installHints: Record<DbEngine, string> = { postgres: 'apt install postgresql', mysql: 'apt install mariadb-server', mongo: 'apt install mongodb-org' };
 
 // Letters and digits only: the password goes inside a SQL string literal.
 function generatePassword(): string {
@@ -33,24 +40,31 @@ function rows(output: string): string[][] {
 
 @Injectable()
 export class DatabasesService {
+	private readonly mongo: MongoAdmin;
+	private readonly sqliteRoots: string[];
+
 	constructor(
 		private readonly runner: CommandRunner,
 		private readonly systemd: Systemd,
 		private readonly database: DatabaseService,
 		private readonly accounts: LinuxAccounts,
-	) {}
+		config: ConfigService<Env, true>,
+	) {
+		this.mongo = new MongoAdmin(config.get('MONGO_URI', { infer: true }));
+		this.sqliteRoots = [...new Set([...defaultSqliteRoots, ...config.get('SQLITE_ROOTS', { infer: true })])];
+	}
 
 	async list(): Promise<Databases> {
 		const servers = await this.servers();
 		const projects = new Map(this.database.all<{ engine: string; name: string; project: string | null }>('SELECT engine, name, project FROM databases').map((row) => [`${row.engine}/${row.name}`, row.project]));
-		const lists = await Promise.all(servers.filter((server) => server.isRunning).map((server) => (server.engine === 'postgres' ? this.listPostgres() : this.listMysql()).catch(() => [])));
+		const lists = await Promise.all(servers.filter((server) => server.isRunning && server.note === '').map((server) => this.listEngine(server.engine).catch(() => [])));
 		const databases = lists.flat().map((item) => ({ ...item, project: projects.get(`${item.engine}/${item.name}`) ?? null }));
 		return { databases: [...databases, ...await this.listSqlite()], servers };
 	}
 
 	preview(request: CreateDatabaseRequest): Preview {
 		const password = '••••••••';
-		const steps: Preview = [{ title: request.engine === 'postgres' ? 'PostgreSQL' : 'MySQL', code: this.createSql(request.engine, request.name, password).join('\n') }];
+		const steps: Preview = [{ title: engineTitles[request.engine], code: this.createSql(request.engine, request.name, password).join('\n') }];
 		if (request.project) {
 			steps.push({ title: `DATABASE_URL у .env проекту ${request.project}`, code: `${this.connectionString(request.engine, request.name, password)}\n# сервіс проекту перезапуститься` });
 		}
@@ -60,22 +74,29 @@ export class DatabasesService {
 	async create(request: CreateDatabaseRequest): Promise<CreatedDatabase> {
 		const server = (await this.servers()).find((item) => item.engine === request.engine);
 		if (!server?.isInstalled) {
-			throw validationFailed(request.engine === 'postgres' ? 'PostgreSQL не встановлено: apt install postgresql' : 'MySQL не встановлено: apt install mariadb-server');
+			throw validationFailed(`${engineTitles[request.engine]} не встановлено: ${installHints[request.engine]}`);
 		}
 		if (!server.isRunning) {
 			throw validationFailed(`${server.title} зупинено: запустіть його праворуч`);
+		}
+		if (server.note !== '') {
+			throw validationFailed(server.note);
 		}
 		const project = request.project ? readProject(this.database, request.project) : null;
 		if (request.project && !project) {
 			throw validationFailed('Проект не знайдено', { project: 'Проект не знайдено' });
 		}
-		const existing = request.engine === 'postgres' ? await this.listPostgres() : await this.listMysql();
+		const existing = await this.listEngine(request.engine);
 		if (existing.some((item) => item.name === request.name)) {
 			throw validationFailed('Така база вже є', { name: 'База з такою назвою вже існує' });
 		}
 		const password = generatePassword();
-		for (const sql of this.createSql(request.engine, request.name, password)) {
-			await this.query(request.engine, sql);
+		if (request.engine === 'mongo') {
+			await this.mongo.create(request.name, password);
+		} else {
+			for (const sql of this.createSql(request.engine, request.name, password)) {
+				await this.query(request.engine, sql);
+			}
 		}
 		this.database.run('INSERT OR REPLACE INTO databases (engine, name, project, created_at) VALUES (?, ?, ?, ?)', request.engine, request.name, request.project || null, new Date().toISOString());
 		const connectionString = this.connectionString(request.engine, request.name, password);
@@ -95,7 +116,9 @@ export class DatabasesService {
 		if (systemDatabases.has(name)) {
 			throw conflict('Системну базу видаляти не можна');
 		}
-		if (engine === 'postgres') {
+		if (engine === 'mongo') {
+			await this.mongo.remove(name);
+		} else if (engine === 'postgres') {
 			await this.query(engine, `DROP DATABASE "${name}" WITH (FORCE);`);
 			await this.query(engine, `DROP ROLE IF EXISTS "${name}";`).catch(() => undefined);
 		} else {
@@ -106,11 +129,15 @@ export class DatabasesService {
 	}
 
 	// A process writing the dump to stdout; the controller streams it to the browser.
-	dump(engine: DbEngine, name: string) {
+	async dump(engine: DbEngine, name: string): Promise<{ child: ChildProcess; extension: string; type: string }> {
 		checkName(name);
-		return engine === 'postgres'
+		if (engine === 'mongo') {
+			return { child: await this.mongoDump(name), extension: 'archive.gz', type: 'application/gzip' };
+		}
+		const child = engine === 'postgres'
 			? this.runner.spawn('runuser', ['-u', 'postgres', '--', 'pg_dump', '--no-owner', '--', name])
 			: this.runner.spawn('mysqldump', ['--single-transaction', '--routines', '--', name]);
+		return { child, extension: 'sql', type: 'application/sql' };
 	}
 
 	async sqliteFile(file: string): Promise<string> {
@@ -130,13 +157,16 @@ export class DatabasesService {
 	}
 
 	async servers(): Promise<DbServer[]> {
-		const units = await this.systemd.show(['postgresql.service', 'mariadb.service', 'mysql.service'], ['LoadState', 'ActiveState']);
+		const units = await this.systemd.show(['postgresql.service', 'mariadb.service', 'mysql.service', 'mongod.service'], ['LoadState', 'ActiveState']);
 		const state = (unit: string) => units.find((item) => item.Id === unit);
 		const mysqlUnit = state('mariadb.service')?.LoadState === 'loaded' ? 'mariadb.service' : 'mysql.service';
 		const postgres = state('postgresql.service');
 		const mysql = state(mysqlUnit);
+		const mongo = state('mongod.service');
 		const postgresRunning = postgres?.ActiveState === 'active';
 		const mysqlRunning = mysql?.ActiveState === 'active';
+		const mongoRunning = mongo?.ActiveState === 'active';
+		const mongoInstalled = mongo?.LoadState === 'loaded';
 		return [
 			{
 				engine: 'postgres',
@@ -146,6 +176,7 @@ export class DatabasesService {
 				version: postgresRunning ? await this.query('postgres', 'SHOW server_version;').then((out) => out.trim().split(' ')[0], () => '') : '',
 				port: 5432,
 				unit: 'postgresql.service',
+				note: '',
 			},
 			{
 				engine: 'mysql',
@@ -155,28 +186,76 @@ export class DatabasesService {
 				version: mysqlRunning ? await this.query('mysql', 'SELECT VERSION();').then((out) => out.trim().split('-')[0], () => '') : '',
 				port: 3306,
 				unit: mysqlUnit,
+				note: '',
+			},
+			{
+				engine: 'mongo',
+				title: 'MongoDB',
+				isInstalled: mongoInstalled,
+				isRunning: mongoRunning,
+				version: mongoRunning && this.mongo.isConfigured ? await this.mongo.version().catch(() => '') : '',
+				port: 27017,
+				unit: 'mongod.service',
+				note: mongoInstalled && !this.mongo.isConfigured ? 'Вкажіть MONGO_URI (користувач із правами адміністратора) у /etc/swebpanel/swebpanel.env і перезапустіть панель' : '',
 			},
 		];
 	}
 
 	private createSql(engine: DbEngine, name: string, password: string): string[] {
 		checkName(name);
+		if (engine === 'mongo') {
+			return [`db.getSiblingDB("${name}").createUser({ user: "${name}", pwd: "${password}", roles: [{ role: "dbOwner", db: "${name}" }] })`];
+		}
 		return engine === 'postgres'
 			? [`CREATE ROLE "${name}" LOGIN PASSWORD '${password}';`, `CREATE DATABASE "${name}" OWNER "${name}";`]
 			: [`CREATE DATABASE \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`, `CREATE USER '${name}'@'localhost' IDENTIFIED BY '${password}';`, `GRANT ALL PRIVILEGES ON \`${name}\`.* TO '${name}'@'localhost';`];
 	}
 
 	private connectionString(engine: DbEngine, name: string, password: string): string {
+		if (engine === 'mongo') {
+			return `mongodb://${name}:${password}@127.0.0.1:27017/${name}?authSource=${name}`;
+		}
 		return engine === 'postgres' ? `postgresql://${name}:${password}@127.0.0.1:5432/${name}` : `mysql://${name}:${password}@127.0.0.1:3306/${name}`;
 	}
 
 	// SQL built here from checked names and generated passwords, run as the server's admin
 	// (postgres over its socket, root over MySQL's unix-socket auth). No shell anywhere.
-	private async query(engine: DbEngine, sql: string): Promise<string> {
+	private async query(engine: 'postgres' | 'mysql', sql: string): Promise<string> {
 		const { stdout } = engine === 'postgres'
 			? await this.runner.run('runuser', ['-u', 'postgres', '--', 'psql', '-X', '-q', '-A', '-t', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql])
 			: await this.runner.run('mysql', ['--batch', '--skip-column-names', '-e', sql]);
 		return stdout;
+	}
+
+	private async listEngine(engine: DbEngine): Promise<Omit<Database, 'project'>[]> {
+		if (engine === 'mongo') {
+			return this.listMongo();
+		}
+		return engine === 'postgres' ? this.listPostgres() : this.listMysql();
+	}
+
+	// A database made here has no data yet, and MongoDB doesn't list empty databases: the ones the panel created still show up.
+	private async listMongo(): Promise<Omit<Database, 'project'>[]> {
+		const found = await this.mongo.list();
+		const created = this.database.all<{ name: string }>('SELECT name FROM databases WHERE engine = ?', 'mongo').filter((row) => !found.some((item) => item.name === row.name));
+		return [...found, ...created.map((row) => ({ engine: 'mongo' as const, name: row.name, owner: row.name, size: 0, tables: 0, connections: null, file: null }))]
+			.filter((item) => !systemDatabases.has(item.name));
+	}
+
+	private async mongoDump(name: string): Promise<ChildProcess> {
+		if (!this.mongo.isConfigured) {
+			throw validationFailed('Вкажіть MONGO_URI у налаштуваннях панелі');
+		}
+		if (!this.runner.isInstalled('mongodump')) {
+			throw validationFailed('Немає mongodump: apt install mongodb-database-tools');
+		}
+		// The admin password goes through a 0600 file in a private folder, not through the arguments.
+		const directory = await mkdtemp(join(tmpdir(), 'swebpanel-dump-'));
+		const config = join(directory, 'mongodump.yml');
+		await writeFile(config, `uri: ${JSON.stringify(this.mongo.dumpUri)}\n`, { mode: 0o600 });
+		const child = this.runner.spawn('mongodump', ['--archive', '--gzip', `--config=${config}`, `--db=${name}`]);
+		child.on('close', () => void rm(directory, { recursive: true, force: true }));
+		return child;
 	}
 
 	private async listPostgres(): Promise<Omit<Database, 'project'>[]> {
@@ -193,7 +272,7 @@ export class DatabasesService {
 			.map(([name, size, tables, connections]) => ({ engine: 'mysql', name, owner: name, size: Number(size), tables: Number(tables), connections: Number(connections), file: null }));
 	}
 
-	// SQLite files inside project directories (up to 5 levels, at most 200).
+	// SQLite files inside project directories and SQLITE_ROOTS (up to 5 levels, at most 200).
 	private async listSqlite(): Promise<Database[]> {
 		const found: string[] = [];
 		const walk = async (dir: string, depth: number) => {
@@ -210,7 +289,7 @@ export class DatabasesService {
 				}
 			}
 		};
-		for (const root of sqliteRoots) {
+		for (const root of this.sqliteRoots) {
 			await walk(root, 0);
 		}
 		const projects = readProjects(this.database);

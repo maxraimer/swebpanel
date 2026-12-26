@@ -19,6 +19,8 @@ prefix=/opt/swebpanel
 config_dir=/etc/swebpanel
 env_file=$config_dir/swebpanel.env
 unit=/etc/systemd/system/swebpanel.service
+update_env=$config_dir/update.env
+update_units=(swebpanel-update.service swebpanel-update.timer)
 pam_file=/etc/pam.d/swebpanel
 data_dir=/var/lib/swebpanel
 backup_dir=/var/backups/swebpanel
@@ -50,8 +52,8 @@ done
 if [[ $action == uninstall ]]; then
 	[[ $EUID -eq 0 ]] || die "Запустіть від root: sudo $0 --uninstall"
 	say "Зупиняю й прибираю сервіс swebpanel"
-	systemctl disable --now swebpanel.service 2>/dev/null || true
-	rm -f "$unit" "$pam_file"
+	systemctl disable --now swebpanel-update.timer swebpanel.service 2>/dev/null || true
+	rm -f "$unit" "$pam_file" "/etc/systemd/system/${update_units[0]}" "/etc/systemd/system/${update_units[1]}"
 	systemctl daemon-reload
 	rm -rf "$prefix"
 	if [[ $purge == true ]]; then
@@ -88,7 +90,9 @@ say "Копіюю програму в $prefix"
 rm -rf "$prefix.new"
 mkdir -p "$prefix.new"
 cp -r "$stage/server" "$stage/web" "$stage/bin" "$stage/setup.sh" "$prefix.new/"
-if [[ -f "$stage/README.md" ]]; then cp "$stage/README.md" "$prefix.new/"; fi
+for extra in README.md VERSION get.sh update.sh; do
+	if [[ -f "$stage/$extra" ]]; then cp "$stage/$extra" "$prefix.new/"; fi
+done
 chown -R root:root "$prefix.new"
 chmod -R go-w "$prefix.new"
 
@@ -121,6 +125,10 @@ PAM_SERVICE=swebpanel
 DATA_DIR=$data_dir
 BACKUP_DIR=$backup_dir
 WEB_DIST=$prefix/web
+# Extra folders searched for SQLite files, comma-separated (/var/www and /srv are always searched).
+#SQLITE_ROOTS=/home/app/data
+# MongoDB admin connection (a user with the root role): the panel then manages its databases.
+#MONGO_URI=mongodb://swebpanel:password@127.0.0.1:27017/?authSource=admin
 CONF
 	umask 022
 fi
@@ -131,6 +139,22 @@ if [[ ! -f "$pam_file" ]]; then
 fi
 
 install -m 644 "$stage/swebpanel.service" "$unit"
+# Nightly check for a new release (see update.sh). Packages built before it existed don't have the units.
+if [[ -f "$stage/${update_units[0]}" && -f "$stage/${update_units[1]}" ]]; then
+	install -m 644 "$stage/${update_units[0]}" "$stage/${update_units[1]}" /etc/systemd/system/
+	if [[ ! -f $update_env ]]; then
+		say "Створюю $update_env"
+		umask 077
+		cat > "$update_env" <<CONF
+# Automatic updates: swebpanel-update.timer checks GitHub for a new release every night.
+# false - only look, never install (the timer can also be stopped: systemctl disable --now swebpanel-update.timer)
+AUTO_UPDATE=true
+# A token that can read the repository's releases (fine-grained, Contents: read). Needed while the repository is private.
+#GITHUB_TOKEN=github_pat_...
+CONF
+		umask 022
+	fi
+fi
 systemctl daemon-reload
 
 say "Перезапускаю сервіс"
@@ -139,6 +163,7 @@ rm -rf "$prefix.old"
 if [[ -d $prefix ]]; then mv "$prefix" "$prefix.old"; fi
 mv "$prefix.new" "$prefix"
 systemctl enable --now swebpanel.service >/dev/null 2>&1
+if [[ -f /etc/systemd/system/${update_units[1]} ]]; then systemctl enable --now "${update_units[1]}" >/dev/null 2>&1 || true; fi
 sleep 2
 
 if ! systemctl is-active --quiet swebpanel.service; then
@@ -176,6 +201,7 @@ else
 fi
 admin_login=$(sed -n 's/^PANEL_INITIAL_ADMIN=//p' "$env_file")
 echo "    Вхід: обліковий запис ${admin_login:-з доступом до панелі}, його пароль Linux і код 2FA (налаштування — при першому вході)."
+echo "    Оновлення: щоночі автоматично (журнал: journalctl -u swebpanel-update; налаштування: $update_env)"
 echo "    Видалити: sudo $prefix/setup.sh --uninstall"
 if [[ ${#missing[@]} -gt 0 ]]; then
 	echo

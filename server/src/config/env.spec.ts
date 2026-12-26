@@ -16,4 +16,16 @@ describe('validateEnv', () => {
 		expect(() => validateEnv({ PORT: 'abc' })).toThrow(/PORT/);
 		expect(() => validateEnv({ PORT: '70000' })).toThrow(/PORT/);
 	});
+
+	it('reads extra SQLite folders', () => {
+		expect(validateEnv({}).SQLITE_ROOTS).toEqual([]);
+		expect(validateEnv({ SQLITE_ROOTS: '/home/app/data, /opt/x/' }).SQLITE_ROOTS).toEqual(['/home/app/data', '/opt/x']);
+		expect(() => validateEnv({ SQLITE_ROOTS: 'data' })).toThrow(/SQLITE_ROOTS/);
+	});
+
+	it('accepts only a mongodb:// MONGO_URI', () => {
+		expect(validateEnv({}).MONGO_URI).toBeUndefined();
+		expect(validateEnv({ MONGO_URI: 'mongodb://a:b@127.0.0.1:27017/?authSource=admin' }).MONGO_URI).toContain('mongodb://');
+		expect(() => validateEnv({ MONGO_URI: 'http://x' })).toThrow(/MONGO_URI/);
+	});
 });

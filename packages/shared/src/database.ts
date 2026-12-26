@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-export const dbEngineSchema = z.enum(['postgres', 'mysql']);
+export const dbEngineSchema = z.enum(['postgres', 'mysql', 'mongo']);
 
 export const dbNameSchema = z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/, 'Малі латинські літери, цифри й «_», на початку — літера');
 
 export const databaseSchema = z.object({
-	engine: z.enum(['postgres', 'mysql', 'sqlite']),
+	engine: z.enum(['postgres', 'mysql', 'mongo', 'sqlite']),
 	name: z.string(),
 	owner: z.string(),
 	project: z.string().nullable(),
@@ -24,6 +24,8 @@ export const dbServerSchema = z.object({
 	version: z.string(),
 	port: z.int(),
 	unit: z.string(),
+	// Why the server can't be used yet (installed, but not set up), or ''.
+	note: z.string(),
 });
 
 export const databasesSchema = z.object({

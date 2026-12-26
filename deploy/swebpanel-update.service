@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a new swebpanel release and install it
+Documentation=file:///opt/swebpanel/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# flock: one update at a time, also when started by hand while the timer fires.
+ExecStart=/usr/bin/flock -n /run/swebpanel-update.lock /opt/swebpanel/update.sh
+TimeoutStartSec=15min

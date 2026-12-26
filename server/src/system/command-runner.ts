@@ -21,6 +21,7 @@ const programs = [
 	'certbot',
 	'mysql',
 	'mysqldump',
+	'mongodump',
 	'psql',
 	'pg_dump',
 	'pg_dumpall',

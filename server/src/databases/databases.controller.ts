@@ -38,20 +38,20 @@ export class DatabasesController {
 		return new StreamableFile(createReadStream(path), { type: 'application/vnd.sqlite3' });
 	}
 
-	@Elevated((request) => `${(request.body as { isRunning?: unknown } | undefined)?.isRunning === true ? 'Запустити' : 'Зупинити'} ${param(request, 'engine') === 'postgres' ? 'PostgreSQL' : 'MySQL'}`)
+	@Elevated((request) => `${(request.body as { isRunning?: unknown } | undefined)?.isRunning === true ? 'Запустити' : 'Зупинити'} ${{ postgres: 'PostgreSQL', mongo: 'MongoDB' }[param(request, 'engine')] ?? 'MySQL'}`)
 	@Put('servers/:engine')
 	@HttpCode(204)
 	async setRunning(@Param('engine', new ZodPipe(dbEngineSchema)) engine: DbEngine, @Body(new ZodPipe(runningSchema)) body: z.infer<typeof runningSchema>) {
 		await this.databases.setServerRunning(engine, body.isRunning);
 	}
 
-	// The dump goes straight from pg_dump/mysqldump to the browser.
+	// The dump goes straight from pg_dump/mysqldump/mongodump to the browser.
 	@Get(':engine/:name/dump')
-	dump(@Param('engine', new ZodPipe(dbEngineSchema)) engine: DbEngine, @Param('name') name: string, @Res({ passthrough: true }) response: Response): StreamableFile {
-		const child = this.databases.dump(engine, name);
-		response.setHeader('Content-Disposition', `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.sql"`);
+	async dump(@Param('engine', new ZodPipe(dbEngineSchema)) engine: DbEngine, @Param('name') name: string, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
+		const { child, extension, type } = await this.databases.dump(engine, name);
+		response.setHeader('Content-Disposition', `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.${extension}"`);
 		response.on('close', () => child.kill());
-		return new StreamableFile(child.stdout, { type: 'application/sql' });
+		return new StreamableFile(child.stdout!, { type });
 	}
 
 	@Elevated((request) => `Видалити базу ${param(request, 'name')}`)

@@ -1,5 +1,5 @@
 import type { IconType } from 'react-icons';
-import { TbAlertTriangle, TbBrandMysql, TbDatabase, TbDatabaseExport, TbFileDatabase, TbFolder, TbPlus, TbSearch, TbTrash } from 'react-icons/tb';
+import { TbAlertTriangle, TbBrandMysql, TbDatabase, TbDatabaseExport, TbFileDatabase, TbFolder, TbLeaf, TbPlus, TbSearch, TbTrash } from 'react-icons/tb';
 import { Link } from 'react-router';
 import type { Database, DbServer } from 'swebpanel-shared';
 import { dumpUrl, sqliteDownloadUrl, useDatabases, useRemoveDatabase, useSetDbServerRunning } from '../../api/databases';
@@ -17,12 +17,14 @@ type EngineFilter = 'all' | Database['engine'];
 const engines: Record<Database['engine'], { label: string; icon: IconType; badge: string }> = {
 	postgres: { label: 'PostgreSQL', icon: TbDatabase, badge: 'badge-info' },
 	mysql: { label: 'MySQL', icon: TbBrandMysql, badge: 'badge-warning' },
+	mongo: { label: 'MongoDB', icon: TbLeaf, badge: 'badge-success' },
 	sqlite: { label: 'SQLite', icon: TbFileDatabase, badge: 'badge-secondary' },
 };
 
 const installHints: Record<DbServer['engine'], string> = {
 	postgres: 'apt install postgresql',
 	mysql: 'apt install mariadb-server',
+	mongo: 'apt install mongodb-org',
 };
 
 function EngineBadge({ engine }: { engine: Database['engine'] }) {
@@ -85,7 +87,7 @@ function DatabaseRow({ database }: { database: Database }) {
 			<td className="text-right tabular-nums text-base-content/70">{database.connections ?? <Muted />}</td>
 			<td>
 				<div className="flex justify-end gap-1">
-					<a href={download} download className="btn btn-neutral btn-xs btn-square" aria-label={`Завантажити ${database.name}`} title={database.engine === 'sqlite' ? 'Завантажити файл бази' : 'Експорт (дамп SQL)'}>
+					<a href={download} download className="btn btn-neutral btn-xs btn-square" aria-label={`Завантажити ${database.name}`} title={database.engine === 'sqlite' ? 'Завантажити файл бази' : database.engine === 'mongo' ? 'Експорт (mongodump, архів)' : 'Експорт (дамп SQL)'}>
 						<TbDatabaseExport className="size-3.5" />
 					</a>
 					<ActionsMenu label={`Дії для ${database.name}`} items={menuItems} />
@@ -118,6 +120,7 @@ function ServerCard({ server }: { server: DbServer }) {
 			<div className="flex-1 min-w-0">
 				<div className="text-sm">{`${server.title} ${server.version}`.trim()}</div>
 				<div className="text-xs text-base-content/50 truncate">{`127.0.0.1:${server.port} · ${server.isRunning ? 'працює' : 'зупинено'}`}</div>
+				{server.note !== '' && <div className="text-xs text-warning">{server.note}</div>}
 			</div>
 			<input type="checkbox" className="toggle toggle-xs toggle-success" checked={isRunning} disabled={setRunning.isPending} onChange={(event) => handleToggle(event.target.checked)} aria-label={`${server.title} запущено`} />
 		</div>
@@ -126,7 +129,7 @@ function ServerCard({ server }: { server: DbServer }) {
 
 export default function DatabasesPage() {
 	const { data, isPending, isLoadingError, error, refetch } = useDatabases();
-	const [engine, setEngine] = useSearchParam<EngineFilter>('engine', 'all', ['all', 'postgres', 'mysql', 'sqlite']);
+	const [engine, setEngine] = useSearchParam<EngineFilter>('engine', 'all', ['all', 'postgres', 'mysql', 'mongo', 'sqlite']);
 	const [query, setQuery] = useSearchParam<string>('q', '');
 	const needle = query.trim().toLowerCase();
 	const all = data?.databases ?? [];
@@ -202,7 +205,7 @@ export default function DatabasesPage() {
 							<TbFileDatabase className="size-4 text-secondary" />
 							<div className="flex-1 min-w-0">
 								<div className="text-sm">SQLite</div>
-								<div className="text-xs text-base-content/50">{`без сервера · ${all.filter((database) => database.engine === 'sqlite').length} файлів у теках проектів`}</div>
+								<div className="text-xs text-base-content/50">{`без сервера · ${all.filter((database) => database.engine === 'sqlite').length} файлів у теках проектів і SQLITE_ROOTS`}</div>
 							</div>
 						</div>
 						<p className="mt-2 text-xs text-base-content/50">Сервери слухають лише 127.0.0.1: зовнішній доступ закритий. Застосунки підключаються через DATABASE_URL.</p>
