@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { IconType } from 'react-icons';
 import { TbArrowLeft, TbArrowRight, TbArrowUp, TbChevronDown, TbChevronUp, TbClipboard, TbCopy, TbCursorText, TbDownload, TbEye, TbFilePlus, TbFolderOpen, TbFolderPlus, TbFolderSearch, TbHome, TbLayoutGrid, TbList, TbLogs, TbPencil, TbRefresh, TbScissors, TbSearch, TbServer, TbSettings, TbTerminal2, TbTrash, TbUpload, TbWorldWww, TbX } from 'react-icons/tb';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -12,7 +12,6 @@ import { useNotify } from '../../components/notifications/context';
 import EmptyState from '../../components/states/EmptyState';
 import ErrorState from '../../components/states/ErrorState';
 import SkeletonRows from '../../components/states/SkeletonRows';
-import { useSearchParam } from '../../hooks/useSearchParam';
 import { formatBytes, formatDateTime } from '../../utils/format';
 import { editorUrl, entryIcon, isFolderLike, isProbablyText, joinPath, nameError, nameOf, parentOf } from './fileTypes';
 
@@ -33,6 +32,33 @@ function readClipboard(): Clipboard | null {
 	} catch {
 		return null;
 	}
+}
+
+// The page remembers where it was and how it looked: the sidebar link opens the last folder again.
+const lastPathKey = 'swebpanel:files-last-path';
+const viewKey = 'swebpanel:files-view';
+const sortKey = 'swebpanel:files-sort';
+
+type View = 'list' | 'grid';
+interface Sort {
+	key: SortKey;
+	isDescending: boolean;
+}
+
+function readView(): View {
+	return localStorage.getItem(viewKey) === 'grid' ? 'grid' : 'list';
+}
+
+function readSort(): Sort {
+	try {
+		const stored = JSON.parse(localStorage.getItem(sortKey) ?? 'null') as Sort | null;
+		if (stored && ['name', 'size', 'modified'].includes(stored.key)) {
+			return { key: stored.key, isDescending: stored.isDescending === true };
+		}
+	} catch {
+		// A broken value: the default below.
+	}
+	return { key: 'name', isDescending: false };
 }
 
 function compareBy(key: SortKey): (a: FileEntry, b: FileEntry) => number {
@@ -166,19 +192,20 @@ export default function FileManagerPage() {
 	const notify = useNotify();
 	const confirm = useConfirm();
 	const home = user ? `/home/${user.login}` : null;
-	const path = searchParams.get('path') ?? home;
+	const [lastPath, setLastPath] = useState(() => localStorage.getItem(lastPathKey));
+	const path = searchParams.get('path') ?? lastPath ?? home;
 	const folder = useFolder(path);
 	const create = useCreateEntry();
 	const rename = useRenameEntry();
 	const copy = useCopyEntries();
 	const remove = useDeleteEntries();
 	const upload = useUploadFiles();
-	const [view, setView] = useSearchParam('view', 'list', ['list', 'grid'] as const);
+	const [view, setViewState] = useState(readView);
 	const [query, setQuery] = useState('');
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [anchor, setAnchor] = useState<string | null>(null);
 	const [editing, setEditing] = useState<Editing>(null);
-	const [sort, setSort] = useState<{ key: SortKey; isDescending: boolean }>({ key: 'name', isDescending: false });
+	const [sort, setSortState] = useState(readSort);
 	const [clipboard, setClipboardState] = useState(readClipboard);
 	const [typedPath, setTypedPath] = useState<string | null>(null);
 	const [isDragging, setIsDragging] = useState(false);
@@ -203,6 +230,22 @@ export default function FileManagerPage() {
 	}
 
 	const listing = folder.data;
+	const shownListingPath = listing?.path;
+	useEffect(() => {
+		if (shownListingPath !== undefined) {
+			localStorage.setItem(lastPathKey, shownListingPath);
+		}
+	}, [shownListingPath]);
+	// The remembered folder was removed: start from the home folder instead.
+	const isLastPathGone = folder.isError && !searchParams.has('path') && lastPath !== null;
+	useEffect(() => {
+		if (isLastPathGone) {
+			localStorage.removeItem(lastPathKey);
+		}
+	}, [isLastPathGone]);
+	if (isLastPathGone) {
+		setLastPath(null);
+	}
 	const needle = query.trim().toLowerCase();
 	const compare = compareBy(sort.key);
 	const entries = (listing?.entries ?? [])
@@ -211,6 +254,16 @@ export default function FileManagerPage() {
 	const selectedEntries = entries.filter((entry) => selected.has(entry.name));
 	const cutPaths = new Set(clipboard?.isMove ? clipboard.paths : []);
 	const full = (entry: FileEntry) => joinPath(path ?? '/', entry.name);
+
+	function setView(next: View) {
+		localStorage.setItem(viewKey, next);
+		setViewState(next);
+	}
+
+	function setSort(next: Sort) {
+		localStorage.setItem(sortKey, JSON.stringify(next));
+		setSortState(next);
+	}
 
 	function setClipboard(next: Clipboard | null) {
 		if (next) {
@@ -224,7 +277,7 @@ export default function FileManagerPage() {
 	function go(target: string) {
 		if (target !== path) {
 			setFurthest(historyIndex + 1);
-			void navigate(`/file-manager?path=${encodeURIComponent(target)}${view === 'grid' ? '&view=grid' : ''}`);
+			void navigate(`/file-manager?path=${encodeURIComponent(target)}`);
 		}
 	}
 
