@@ -1,10 +1,15 @@
+import { TbArrowLeft, TbMapOff } from 'react-icons/tb';
+import { Link } from 'react-router';
+import StandaloneFrame from '../components/StandaloneFrame';
+
 export default function NotFoundPage() {
 	return (
-		<div className="flex justify-center items-center w-screen h-screen bg-base-300">
-			<div>
-				<h1 className="text-4xl font-bold mb-4"><span className="px-4 bg-warning text-warning-content rounded-lg">404</span> Cторінку не знайдено</h1>
-				<p className="text-lg text-gray-600">На жаль, сторінка, яку ви шукаєте, не існує.</p>
-			</div>
-		</div>
+		<StandaloneFrame icon={TbMapOff} title="Сторінку не знайдено" aside="404" footer="Перевірте адресу або перейдіть на дашборд">
+			<p className="text-sm text-base-content/70">Сторінки за цією адресою немає: можливо, її перенесли або в посиланні помилка.</p>
+			<Link to="/" className="btn btn-primary btn-sm self-start mt-4">
+				<TbArrowLeft className="size-4" />
+				На дашборд
+			</Link>
+		</StandaloneFrame>
 	);
 }

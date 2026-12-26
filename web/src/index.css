@@ -101,3 +101,24 @@ input, .input, select, textarea {
 		background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
 	}
 }
+
+@layer utilities {
+	/* daisyUI sizes an alert's text column minmax(auto, 1fr): one long line (truncate, a package list)
+	   pushes it past its card. minmax(0, 1fr) lets the text shrink and truncate instead. */
+	.alert:has(> :nth-child(2)) {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+	/* Text and a button, no icon: the text column is the first one. */
+	.alert:not(:has(> :nth-child(3), > :is(svg, img, i))):has(> :last-child:is(button, .btn, [class*='btn'])) {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	/* The text block fills its column (daisyUI leaves items at their content width), so truncate works. */
+	.alert > :not(svg, img, i, button, .btn) {
+		justify-self: stretch;
+		min-width: 0;
+	}
+	/* Actions stay level with a two-line text, while the icon keeps to the first line. */
+	.alert > :is(button, .btn) {
+		align-self: center;
+	}
+}

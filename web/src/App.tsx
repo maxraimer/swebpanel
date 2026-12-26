@@ -12,7 +12,6 @@ import NewDatabasePage from './pages/dbs/NewDatabasePage';
 import WebServersPage from './pages/web-servers/WebServersPage';
 import NewSitePage from './pages/web-servers/NewSitePage';
 import ServicesPage from './pages/ServicesPage';
-import TerminalPage from './pages/terminal/TerminalPage';
 import FileManagerPage from './pages/file-manager/FileManagerPage';
 import FileEditorPage from './pages/file-manager/FileEditorPage';
 import LogsPage from './pages/LogsPage';
@@ -44,7 +43,8 @@ export function App() {
 				<Route path="/web-servers" element={<WebServersPage />} />
 				<Route path="/web-servers/new" element={<NewSitePage />} />
 				<Route path="/services" element={<ServicesPage />} />
-				<Route path="/terminal" element={<TerminalPage />} />
+				{/* Rendered by MainLayout, so its sessions survive leaving the page. */}
+				<Route path="/terminal" element={null} />
 				<Route path="/file-manager" element={<FileManagerPage />} />
 				<Route path="/file-manager/edit" element={<FileEditorPage />} />
 				<Route path="/logs" element={<LogsPage />} />

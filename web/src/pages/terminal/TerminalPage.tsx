@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { TbCopy, TbEraser, TbMaximize, TbPlus, TbTerminal2, TbTextDecrease, TbTextIncrease, TbX } from 'react-icons/tb';
-import { useSearchParams } from 'react-router';
+import { useLocation } from 'react-router';
 import { useCurrentUser } from '../../api/auth';
 import { useNotify } from '../../components/notifications/context';
 import TerminalSession from './TerminalSession';
@@ -29,16 +29,25 @@ function readFontSize(): number {
 
 let nextId = 1;
 
-export default function TerminalPage() {
-	const [searchParams] = useSearchParams();
+export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
+	const location = useLocation();
+	const cwd = new URLSearchParams(location.search).get('cwd');
 	const { data: user } = useCurrentUser();
 	const notify = useNotify();
-	// ?cwd= comes from the file manager ("open terminal here") and goes to the first session.
-	const [tabs, setTabs] = useState<Tab[]>(() => [{ id: nextId++, cwd: searchParams.get('cwd'), state: 'connecting', cols: 0, rows: 0 }]);
+	// ?cwd= comes from the file manager ("open terminal here"): the first session starts there,
+	// a later visit with ?cwd= opens one more session in that folder.
+	const [tabs, setTabs] = useState<Tab[]>(() => [{ id: nextId++, cwd, state: 'connecting', cols: 0, rows: 0 }]);
+	const [handledKey, setHandledKey] = useState(location.key);
 	const [activeId, setActiveId] = useState(tabs[0].id);
 	const [fontSize, setFontSize] = useState(readFontSize);
 	const handles = useRef(new Map<number, TerminalHandle>());
 	const frameRef = useRef<HTMLDivElement>(null);
+	if (isVisible && cwd !== null && location.key !== handledKey) {
+		const tab: Tab = { id: nextId++, cwd, state: 'connecting', cols: 0, rows: 0 };
+		setHandledKey(location.key);
+		setTabs([...tabs, tab]);
+		setActiveId(tab.id);
+	}
 	const active = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 	const title = user ? `${user.login}@${user.serverName}` : 'термінал';
 
@@ -129,7 +138,7 @@ export default function TerminalPage() {
 				</div>
 
 				<div className="relative flex-1 min-h-0">
-					{tabs.map((tab) => <TerminalSession key={tab.id} cwd={tab.cwd} fontSize={fontSize} isActive={tab.id === active.id} onState={(state, reason) => update(tab.id, { state, reason })} onSize={(cols, rows) => update(tab.id, { cols, rows })} handleRef={(handle) => (handle ? handles.current.set(tab.id, handle) : handles.current.delete(tab.id))} />)}
+					{tabs.map((tab) => <TerminalSession key={tab.id} cwd={tab.cwd} fontSize={fontSize} isActive={isVisible && tab.id === active.id} onState={(state, reason) => update(tab.id, { state, reason })} onSize={(cols, rows) => update(tab.id, { cols, rows })} handleRef={(handle) => (handle ? handles.current.set(tab.id, handle) : handles.current.delete(tab.id))} />)}
 				</div>
 
 				<footer className="flex items-center gap-4 px-4 h-8 border-t border-base-content/10 text-xs text-base-content/60">

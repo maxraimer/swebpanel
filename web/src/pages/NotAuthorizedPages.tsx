@@ -1,10 +1,15 @@
+import { TbArrowLeft, TbLockAccess } from 'react-icons/tb';
+import { Link } from 'react-router';
+import StandaloneFrame from '../components/StandaloneFrame';
+
 export default function NotAuthorizedPage() {
 	return (
-		<div className="flex justify-center items-center w-screen h-screen bg-base-300">
-			<div>
-				<h1 className="text-4xl font-bold mb-4"><span className="px-4 bg-warning text-warning-content rounded-lg">404</span> Не доступно</h1>
-				<p className="text-lg text-gray-600">На жаль, ви не маєте доступу до цієї сторінки.</p>
-			</div>
-		</div>
+		<StandaloneFrame icon={TbLockAccess} title="Немає доступу" aside="403" footer="Доступ до панелі видають на сторінці «Користувачі»">
+			<p className="text-sm text-base-content/70">У вашого облікового запису немає доступу до цієї сторінки.</p>
+			<Link to="/" className="btn btn-primary btn-sm self-start mt-4">
+				<TbArrowLeft className="size-4" />
+				На дашборд
+			</Link>
+		</StandaloneFrame>
 	);
 }

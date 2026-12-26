@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { TbArrowLeft, TbCopy, TbDeviceMobile, TbDoor, TbDownload, TbLock, TbUser } from 'react-icons/tb';
+import type { IconType } from 'react-icons';
+import { TbArrowLeft, TbCopy, TbDeviceMobile, TbDoor, TbDownload, TbKey, TbLock, TbLogin2, TbShieldLock, TbUser } from 'react-icons/tb';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { TotpSetupResponse } from 'swebpanel-shared';
 import { ApiError } from '../api/ApiError';
 import { login, sendTotp, startTotpSetup } from '../api/auth';
+import StandaloneFrame from '../components/StandaloneFrame';
 import TotpInput from '../components/TotpInput';
 
 type Step = 'password' | 'totp' | 'totp-setup';
@@ -21,15 +23,15 @@ function safeNext(value: string | null): string {
 	return value !== null && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/login') ? value : '/';
 }
 
-function Frame({ title, children }: { title: string; children: React.ReactNode }) {
-	return (
-		<div className="flex justify-center items-center w-screen min-h-screen bg-base-300 p-4">
-			<fieldset className="fieldset bg-base-200 border-base-300 rounded-box w-sm max-w-full border p-4">
-				<legend className="fieldset-legend text-lg font-bold bg-primary text-accent-content py-1 px-4 rounded">{title}</legend>
-				{children}
-			</fieldset>
-		</div>
-	);
+const footer = (
+	<>
+		<TbShieldLock className="size-3.5" />
+		Пароль облікового запису Linux і код 2FA
+	</>
+);
+
+function Frame({ icon, title, step, isWide, children }: { icon: IconType; title: string; step: 1 | 2; isWide?: boolean; children: React.ReactNode }) {
+	return <StandaloneFrame icon={icon} title={title} aside={`Крок ${step} з 2`} footer={footer} isWide={isWide}>{children}</StandaloneFrame>;
 }
 
 function ErrorLine({ text }: { text: string | null }) {
@@ -62,23 +64,23 @@ function PasswordStep({ onDone }: { onDone: (next: Step) => void }) {
 	}
 
 	return (
-		<Frame title="Вхід">
+		<Frame icon={TbLogin2} title="Вхід у панель" step={1}>
 			<form className="flex flex-col" onSubmit={(event) => void submit(event)}>
-				{isExpired && <div role="status" className="alert alert-soft alert-warning text-xs py-2 mb-2">Сесія закінчилась, увійдіть знову</div>}
+				{isExpired && <div role="status" className="alert alert-soft alert-warning text-sm py-2 mb-4">Сесія закінчилась, увійдіть знову</div>}
 
-				<label className="label mt-1" htmlFor="login"><TbUser />Логін</label>
-				<input id="login" type="text" className="input w-full" placeholder="Користувач сервера" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus value={loginValue} onChange={(event) => setLoginValue(event.target.value)} />
+				<label className="flex items-center gap-2 mb-1.5 text-sm text-base-content/70" htmlFor="login"><TbUser className="size-4" />Логін</label>
+				<input id="login" type="text" className="input w-full bg-base-300" placeholder="Користувач сервера" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus value={loginValue} onChange={(event) => setLoginValue(event.target.value)} />
 
-				<label className="label mt-3" htmlFor="password"><TbLock />Пароль</label>
-				<input id="password" type="password" className="input w-full" placeholder="Пароль від облікового запису" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+				<label className="flex items-center gap-2 mt-4 mb-1.5 text-sm text-base-content/70" htmlFor="password"><TbLock className="size-4" />Пароль</label>
+				<input id="password" type="password" className="input w-full bg-base-300" placeholder="Пароль від облікового запису" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
 
-				<button type="submit" className="btn btn-neutral mt-4" disabled={isSending || loginValue.trim() === '' || password === ''}>
+				<button type="submit" className="btn btn-primary mt-5" disabled={isSending || loginValue.trim() === '' || password === ''}>
 					{isSending ? <span className="loading loading-spinner loading-xs" /> : <TbDoor />}
 					Увійти
 				</button>
 				<ErrorLine text={error} />
 
-				<p className="mt-1 text-xs text-base-content/50">Використовуйте обліковий запис Linux, якому дозволено доступ до панелі.</p>
+				<p className="text-xs text-base-content/50">Обліковий запис Linux, якому дозволено доступ на сторінці «Користувачі». root і системні облікові записи увійти не можуть.</p>
 			</form>
 		</Frame>
 	);
@@ -119,14 +121,14 @@ function CodeStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }
 	const hint = isRecovery ? 'Введіть один із резервних кодів. Кожен працює лише раз.' : 'Введіть код із застосунку-автентифікатора.';
 
 	return (
-		<Frame title="Код 2FA">
+		<Frame icon={TbKey} title="Код підтвердження" step={2}>
 			<p className="text-sm text-base-content/70 mb-3">{hint}</p>
 
 			{isRecovery
 				? (
 						<form className="flex flex-col gap-2" onSubmit={submitRecovery}>
-							<input type="text" className="input w-full font-mono" placeholder="xxxx-xxxx" autoComplete="off" autoFocus value={recoveryCode} onChange={(event) => setRecoveryCode(event.target.value)} />
-							<button type="submit" className="btn btn-neutral" disabled={isSending || recoveryCode.trim().length < 9}>
+							<input type="text" className="input w-full bg-base-300 font-mono" placeholder="xxxx-xxxx" autoComplete="off" autoFocus value={recoveryCode} onChange={(event) => setRecoveryCode(event.target.value)} />
+							<button type="submit" className="btn btn-primary" disabled={isSending || recoveryCode.trim().length < 9}>
 								{isSending && <span className="loading loading-spinner loading-xs" />}
 								Увійти
 							</button>
@@ -140,7 +142,7 @@ function CodeStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }
 					)}
 			<ErrorLine text={error} />
 
-			<div className="flex justify-between mt-2">
+			<div className="flex justify-between mt-3 pt-3 border-t border-base-content/10">
 				<button type="button" className="btn btn-ghost btn-xs" onClick={onBack}><TbArrowLeft />Інший обліковий запис</button>
 				<button type="button" className="btn btn-ghost btn-xs" onClick={switchMode}>
 					{isRecovery ? 'Код із застосунку' : 'Резервний код'}
@@ -155,7 +157,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
 	const href = `data:text/plain;charset=utf-8,${encodeURIComponent(`Резервні коди swebpanel\n\n${text}\n`)}`;
 
 	return (
-		<div className="rounded-box bg-base-300 p-3">
+		<div className="rounded-box bg-base-200 p-3">
 			<ul className="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm">
 				{codes.map((code) => <li key={code}>{code}</li>)}
 			</ul>
@@ -239,7 +241,7 @@ function SetupStep({ onBack, onDone }: { onBack: () => void; onDone: () => void 
 	}
 
 	return (
-		<Frame title="Налаштування 2FA">
+		<Frame icon={TbDeviceMobile} title="Налаштування 2FA" step={2} isWide>
 			<p className="text-sm text-base-content/70 mb-3 flex gap-2"><TbDeviceMobile className="size-5 shrink-0" />Вхід у панель вимагає код із застосунку-автентифікатора. Підключіть його зараз.</p>
 			{setup === null ? <div className="grid place-items-center h-48">{error === null && <span className="loading loading-spinner" />}</div> : <TotpSetupDetails setup={setup} />}
 
@@ -255,7 +257,9 @@ function SetupStep({ onBack, onDone }: { onBack: () => void; onDone: () => void 
 			</div>
 			<ErrorLine text={error} />
 
-			<button type="button" className="btn btn-ghost btn-xs self-start" onClick={onBack}><TbArrowLeft />Інший обліковий запис</button>
+			<div className="mt-3 pt-3 border-t border-base-content/10">
+				<button type="button" className="btn btn-ghost btn-xs" onClick={onBack}><TbArrowLeft />Інший обліковий запис</button>
+			</div>
 		</Frame>
 	);
 }
