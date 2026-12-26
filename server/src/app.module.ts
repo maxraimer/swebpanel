@@ -17,6 +17,7 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { DatabasesModule } from './databases/databases.module.js';
 import { BackupsModule } from './backups/backups.module.js';
 import { TerminalModule } from './terminal/terminal.module.js';
+import { FilesModule } from './files/files.module.js';
 import { SshModule } from './ssh/ssh.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -38,6 +39,7 @@ import { UsersModule } from './users/users.module.js';
 		DatabasesModule,
 		BackupsModule,
 		TerminalModule,
+		FilesModule,
 	],
 	controllers: [HealthController],
 	providers: [{ provide: APP_FILTER, useClass: ApiErrorFilter }],
