@@ -2,6 +2,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { useEffect, useRef } from 'react';
+import { copyText } from '../../utils/clipboard';
 
 export type ConnectionState = 'connecting' | 'open' | 'closed';
 
@@ -78,6 +79,30 @@ export default function TerminalSession({ cwd, ticket, fontSize, isActive, onSta
 				cursor: themeColor('--color-primary', '#3b82f6'),
 				selectionBackground: 'rgba(59, 130, 246, 0.35)',
 			},
+		});
+		// xterm.js turns Ctrl+V into ^V and reads Ctrl+letter from keyCode, which isn't the letter on a non-Latin layout.
+		terminal.attachCustomKeyEventHandler((event) => {
+			if (event.type !== 'keydown' || !event.ctrlKey || event.altKey || event.metaKey) {
+				return true;
+			}
+			// Paste: not handled here, so the browser's own paste event reaches xterm.js.
+			if (event.code === 'KeyV') {
+				return false;
+			}
+			// Ctrl+C copies while text is selected; with nothing selected it is still the interrupt.
+			if (event.code === 'KeyC' && (event.shiftKey || terminal.hasSelection())) {
+				if (terminal.hasSelection()) {
+					void copyText(terminal.getSelection()).finally(() => terminal.focus());
+					terminal.clearSelection();
+				}
+				return false;
+			}
+			if (/^Key[A-Z]$/.test(event.code) && !event.shiftKey) {
+				event.preventDefault();
+				terminal.input(String.fromCharCode(event.code.charCodeAt(3) - 64), true);
+				return false;
+			}
+			return true;
 		});
 		const fit = new FitAddon();
 		terminal.loadAddon(fit);

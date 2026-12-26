@@ -15,3 +15,5 @@ While the repository is private, pass a token that can read it: `… | sudo GITH
 An installed panel updates itself: `swebpanel-update.timer` looks for a newer release every night (settings: `/etc/swebpanel/update.env`, a `GITHUB_TOKEN` is needed while the repository is private). Databases: MongoDB (`MONGO_URI`) and extra SQLite folders (`SQLITE_ROOTS`).
 
 The installer runs itself as a systemd unit, so a dropped session (or the panel's own terminal, killed when the panel stops) can't leave an update half done.
+
+The terminal: Ctrl+V pastes, Ctrl+C copies a selection (and still interrupts without one), Ctrl+letter works on a non-Latin keyboard layout. The Copy buttons also work when the panel is opened over plain HTTP.

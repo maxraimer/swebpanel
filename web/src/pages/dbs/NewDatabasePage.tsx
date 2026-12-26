@@ -16,6 +16,7 @@ import PreviewList from '../../components/form/PreviewList';
 import { applyServerErrors } from '../../components/form/serverErrors';
 import { usePreview } from '../../components/form/usePreview';
 import { useNotify } from '../../components/notifications/context';
+import { copyText } from '../../utils/clipboard';
 
 const engines: { id: DbEngine; title: string; icon: IconType }[] = [
 	{ id: 'postgres', title: 'PostgreSQL', icon: TbDatabase },
@@ -44,7 +45,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 		<FormField label={label}>
 			<div className="flex items-start gap-2 p-3 rounded-box bg-base-200 w-full">
 				<span className="flex-1 min-w-0 font-mono text-xs break-all">{value}</span>
-				<button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Копіювати: ${label}`} title="Копіювати" onClick={() => void navigator.clipboard.writeText(value).then(() => notify({ type: 'info', title: 'Скопійовано' }))}>
+				<button type="button" className="btn btn-ghost btn-xs btn-square" aria-label={`Копіювати: ${label}`} title="Копіювати" onClick={() => void copyText(value).then(() => notify({ type: 'info', title: 'Скопійовано' }))}>
 					<TbCopy className="size-3.5" />
 				</button>
 			</div>

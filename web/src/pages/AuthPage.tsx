@@ -8,6 +8,7 @@ import { ApiError } from '../api/ApiError';
 import { login, sendTotp, startTotpSetup } from '../api/auth';
 import StandaloneFrame from '../components/StandaloneFrame';
 import TotpInput from '../components/TotpInput';
+import { copyText } from '../utils/clipboard';
 
 type Step = 'password' | 'totp' | 'totp-setup';
 
@@ -162,7 +163,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
 				{codes.map((code) => <li key={code}>{code}</li>)}
 			</ul>
 			<div className="flex gap-2 mt-3">
-				<button type="button" className="btn btn-neutral btn-xs" onClick={() => void navigator.clipboard.writeText(text)}><TbCopy />Копіювати</button>
+				<button type="button" className="btn btn-neutral btn-xs" onClick={() => void copyText(text)}><TbCopy />Копіювати</button>
 				<a className="btn btn-neutral btn-xs" href={href} download="swebpanel-recovery-codes.txt"><TbDownload />Завантажити</a>
 			</div>
 		</div>

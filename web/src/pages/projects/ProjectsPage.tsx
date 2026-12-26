@@ -12,6 +12,7 @@ import ErrorState from '../../components/states/ErrorState';
 import SkeletonCards from '../../components/states/SkeletonCards';
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { formatBytes, formatDateTime } from '../../utils/format';
+import { copyText } from '../../utils/clipboard';
 
 // A project is anything hosted on the server: a site, an app, a game server or a container.
 // Each one runs as its own Linux user, from its own directory, as a systemd service.
@@ -100,13 +101,13 @@ function ProjectCard({ project }: { project: Project }) {
 	}
 
 	function copyAddress() {
-		void navigator.clipboard.writeText(target.label).then(() => notify({ type: 'info', title: 'Адресу скопійовано', message: target.label }));
+		void copyText(target.label).then(() => notify({ type: 'info', title: 'Адресу скопійовано', message: target.label }));
 	}
 
 	function showDeployKey() {
 		deployKey.mutate(project.name, {
 			onSuccess: ({ publicKey }) => {
-				void navigator.clipboard.writeText(publicKey).catch(() => undefined);
+				void copyText(publicKey).catch(() => undefined);
 				notify({ type: 'info', title: 'Ключ скопійовано: додайте його в Deploy keys репозиторію', message: publicKey });
 			},
 		});
