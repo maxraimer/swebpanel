@@ -73,6 +73,15 @@ export const databasesHandlers = [
 		}
 		return new HttpResponse(null, { status: 204 });
 	}),
+	http.put('/api/databases/:engine/:name/project', async ({ params, request }) => {
+		const body = await readJson(request) as { project?: string } | null;
+		const item = databases.find((database) => database.engine === params.engine && database.name === params.name);
+		if (!item) {
+			return apiError(404, 'NOT_FOUND', 'Базу не знайдено');
+		}
+		item.project = body?.project || null;
+		return new HttpResponse(null, { status: 204 });
+	}),
 	http.delete('/api/databases/:engine/:name', async ({ params }) => {
 		const denied = requireElevation(`Видалити базу ${String(params.name)}`);
 		if (denied) {

@@ -1,8 +1,9 @@
 import type { IconType } from 'react-icons';
 import { TbAlertTriangle, TbBrandMysql, TbDatabase, TbDatabaseExport, TbFileDatabase, TbFolder, TbLeaf, TbPlus, TbSearch, TbTrash } from 'react-icons/tb';
 import { Link } from 'react-router';
-import type { Database, DbServer } from 'swebpanel-shared';
-import { dumpUrl, sqliteDownloadUrl, useDatabases, useRemoveDatabase, useSetDbServerRunning } from '../../api/databases';
+import type { Database, DbEngine, DbServer } from 'swebpanel-shared';
+import { dumpUrl, sqliteDownloadUrl, useDatabases, useRemoveDatabase, useSetDatabaseProject, useSetDbServerRunning } from '../../api/databases';
+import { useProjects } from '../../api/projects';
 import ActionsMenu from '../../components/ActionsMenu';
 import { useConfirm } from '../../components/confirm/context';
 import { useNotify } from '../../components/notifications/context';
@@ -51,6 +52,8 @@ function Muted() {
 
 function DatabaseRow({ database }: { database: Database }) {
 	const remove = useRemoveDatabase();
+	const setProject = useSetDatabaseProject();
+	const { data: projects } = useProjects();
 	const confirm = useConfirm();
 	const notify = useNotify();
 	const folder = database.file ? database.file.slice(0, database.file.lastIndexOf('/')) : null;
@@ -81,7 +84,16 @@ function DatabaseRow({ database }: { database: Database }) {
 				<EngineBadge engine={database.engine} />
 			</td>
 			<td className="font-mono text-base-content/70">{database.owner}</td>
-			<td className="text-base-content/70">{database.project ? <Link to={`/projects?q=${encodeURIComponent(database.project)}`} className="hover:text-primary">{database.project}</Link> : <span className="text-base-content/40">не прив'язана</span>}</td>
+			<td className="text-base-content/70">
+				{database.engine === 'sqlite'
+					? (database.project ? <Link to={`/projects?q=${encodeURIComponent(database.project)}`} className="hover:text-primary">{database.project}</Link> : <span className="text-base-content/40">не прив'язана</span>)
+					: (
+							<select className="select select-xs w-36 bg-base-300" aria-label={`Проєкт бази ${database.name}`} value={database.project ?? ''} disabled={setProject.isPending} onChange={(event) => setProject.mutate({ engine: database.engine as DbEngine, name: database.name, project: event.target.value })}>
+								<option value="">не прив'язана</option>
+								{(projects ?? []).map((project) => <option key={project.name} value={project.name}>{project.name}</option>)}
+							</select>
+						)}
+			</td>
 			<td className="text-right tabular-nums text-base-content/70">{database.size === null ? <Muted /> : formatBytes(database.size)}</td>
 			<td className="text-right tabular-nums text-base-content/70">{database.tables ?? <Muted />}</td>
 			<td className="text-right tabular-nums text-base-content/70">{database.connections ?? <Muted />}</td>

@@ -31,6 +31,7 @@ tools=false
 action=install
 purge=false
 admin=${SUDO_USER:-}
+args=("$@")
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
@@ -66,6 +67,11 @@ if [[ $action == uninstall ]]; then
 fi
 
 [[ $EUID -eq 0 ]] || die "Запустіть від root: sudo $0"
+# The install stops the panel halfway. A session that dies then (the panel's own terminal is killed
+# with the panel, an SSH connection drops) would leave the update unfinished: run it as a systemd unit.
+if [[ -z ${SWEBPANEL_DETACHED:-} ]] && command -v systemd-run >/dev/null; then
+	exec systemd-run --pipe --wait --collect --quiet --setenv=SWEBPANEL_DETACHED=1 "--setenv=SUDO_USER=${SUDO_USER:-}" "$stage/setup.sh" "${args[@]}"
+fi
 [[ $port =~ ^[0-9]+$ && $port -ge 1 && $port -le 65535 ]] || die "Невірний порт: $port"
 # On update the settings file already names the admin.
 if [[ ! -f $env_file ]]; then

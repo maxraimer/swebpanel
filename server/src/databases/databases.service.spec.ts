@@ -36,3 +36,28 @@ describe('DatabasesService SQLite search', () => {
 		expect(found.some((item) => item.file.startsWith(root))).toBe(false);
 	});
 });
+
+describe('DatabasesService.setProject', () => {
+	function withProjects(runs: unknown[][] = []) {
+		const database = {
+			all: (sql: string) => (sql.includes('FROM projects') ? [{ name: 'crm-back', data: '{}', created_at: '' }] : []),
+			run: (...args: unknown[]) => runs.push(args),
+		};
+		// One MySQL database, "shop": the row listMysql reads (name, size, tables, connections).
+		const runner = { run: () => Promise.resolve({ stdout: 'shop\t1000\t3\t0\n' }) };
+		const config = { get: () => [] } as unknown as ConfigService<Env, true>;
+		return new DatabasesService(runner as never, {} as never, database as never, { list: () => Promise.resolve([]) } as never, config);
+	}
+
+	it('links an existing database to a project and unlinks it with an empty name', async () => {
+		const runs: unknown[][] = [];
+		await withProjects(runs).setProject('mysql', 'shop', 'crm-back');
+		await withProjects(runs).setProject('mysql', 'shop', '');
+		expect(runs.map((args) => args.slice(1, 4))).toEqual([['mysql', 'shop', 'crm-back'], ['mysql', 'shop', null]]);
+	});
+
+	it('refuses an unknown project and an unknown database', async () => {
+		await expect(withProjects().setProject('mysql', 'shop', 'nope')).rejects.toThrow();
+		await expect(withProjects().setProject('mysql', 'ghost', 'crm-back')).rejects.toThrow();
+	});
+});

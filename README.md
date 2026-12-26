@@ -90,6 +90,7 @@ PostgreSQL and MariaDB are managed through their local admin access. SQLite file
 `SQLITE_ROOTS` (comma-separated, in `/etc/swebpanel/swebpanel.env`). MongoDB needs an admin connection in `MONGO_URI`
 (`mongodb://swebpanel:<password>@127.0.0.1:27017/?authSource=admin`, a user with the `root` role); without it the panel only shows that MongoDB is installed. Dumps of a Mongo
 database use `mongodump` (`apt install mongodb-database-tools`).
+A database that existed before the panel can be linked to a project with the selector in the *Project* column.
 
 ## Scripts
 
