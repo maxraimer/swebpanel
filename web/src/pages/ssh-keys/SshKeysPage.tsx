@@ -13,6 +13,7 @@ import ErrorState from '../../components/states/ErrorState';
 import SkeletonCards from '../../components/states/SkeletonCards';
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { formatDateTime } from '../../utils/format';
+import { copyText } from '../../utils/clipboard';
 
 function keyLabel(sshKey: SshKey): string {
 	return sshKey.bits ? `${sshKey.type} ${sshKey.bits}` : sshKey.type;
@@ -33,7 +34,7 @@ function KeyCard({ sshKey, user }: { sshKey: SshKey; user: string }) {
 	}
 
 	function copyFingerprint() {
-		void navigator.clipboard.writeText(sshKey.fingerprint).then(() => notify({ type: 'info', title: 'Відбиток скопійовано' }));
+		void copyText(sshKey.fingerprint).then(() => notify({ type: 'info', title: 'Відбиток скопійовано' }));
 	}
 
 	return (

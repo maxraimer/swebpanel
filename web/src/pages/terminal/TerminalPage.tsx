@@ -8,6 +8,7 @@ import ActionsMenu from '../../components/ActionsMenu';
 import { useNotify } from '../../components/notifications/context';
 import TerminalSession from './TerminalSession';
 import type { ConnectionState, TerminalHandle } from './TerminalSession';
+import { copyText } from '../../utils/clipboard';
 
 interface Tab {
 	// A new id means a new connection (the session component remounts).
@@ -164,7 +165,7 @@ export default function TerminalPage({ isVisible }: { isVisible: boolean }) {
 			notify({ type: 'info', title: 'Нічого не виділено', message: 'Виділіть текст у терміналі мишею' });
 			return;
 		}
-		void navigator.clipboard.writeText(text).then(() => notify({ type: 'info', title: 'Скопійовано' }));
+		void copyText(text).then(() => notify({ type: 'info', title: 'Скопійовано' }));
 	}
 
 	function clearScreen() {
