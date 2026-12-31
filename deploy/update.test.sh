@@ -15,7 +15,7 @@ GET
 chmod +x "$work/prefix/get.sh"
 
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
-(cd "$work/api" && python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1) &
+(cd "$work/api" && exec python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1) &
 server=$!
 for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.1; done
 
